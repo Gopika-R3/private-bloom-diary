@@ -1,6 +1,11 @@
 import { useState } from "react";
-import { X, Send, Sparkles } from "lucide-react";
+import { X, Send, Sparkles, Share2 } from "lucide-react";
 import MoodSelector from "./MoodSelector";
+import { useCreateEntry } from "@/hooks/useEntries";
+import { toast } from "sonner";
+import type { Database } from "@/integrations/supabase/types";
+
+type EntryType = Database["public"]["Enums"]["entry_type"];
 
 interface QuickEntryProps {
   isOpen: boolean;
@@ -22,16 +27,30 @@ const entryConfig: Record<string, { placeholder: string; icon: string; color: st
 const QuickEntry = ({ isOpen, onClose, entryType }: QuickEntryProps) => {
   const [text, setText] = useState("");
   const [mood, setMood] = useState<string | null>(null);
+  const [isShared, setIsShared] = useState(false);
+  const createEntry = useCreateEntry();
   const config = entryConfig[entryType] || entryConfig.thoughts;
 
   if (!isOpen) return null;
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!text.trim()) return;
-    // Will connect to backend later
-    setText("");
-    setMood(null);
-    onClose();
+
+    try {
+      await createEntry.mutateAsync({
+        entryType: entryType as EntryType,
+        content: text,
+        mood: mood || undefined,
+        isShared,
+      });
+      toast.success("Saved to your sanctuary ✨");
+      setText("");
+      setMood(null);
+      setIsShared(false);
+      onClose();
+    } catch (err: any) {
+      toast.error(err.message || "Something went wrong");
+    }
   };
 
   return (
@@ -61,20 +80,30 @@ const QuickEntry = ({ isOpen, onClose, entryType }: QuickEntryProps) => {
           />
 
           <div className="flex items-center justify-between pt-2 border-t border-border/50">
-            <div className="flex items-center gap-2 text-muted-foreground">
-              <Sparkles className="w-4 h-4" />
-              <span className="text-xs">Your safe space</span>
+            <div className="flex items-center gap-4">
+              <button
+                onClick={() => setIsShared(!isShared)}
+                className={`flex items-center gap-1.5 text-xs font-medium transition-colors
+                  ${isShared ? 'text-primary' : 'text-muted-foreground hover:text-foreground'}`}
+              >
+                <Share2 className="w-3.5 h-3.5" />
+                {isShared ? 'Shared with circle' : 'Private'}
+              </button>
+              <div className="flex items-center gap-1.5 text-muted-foreground">
+                <Sparkles className="w-3.5 h-3.5" />
+                <span className="text-xs">Your safe space</span>
+              </div>
             </div>
             <button
               onClick={handleSave}
-              disabled={!text.trim()}
+              disabled={!text.trim() || createEntry.isPending}
               className="flex items-center gap-2 px-5 py-2.5 rounded-full gradient-sunset 
                 text-primary-foreground font-medium text-sm shadow-soft
                 hover:shadow-glow transition-all duration-300 
                 disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <Send className="w-4 h-4" />
-              Save
+              {createEntry.isPending ? "Saving..." : "Save"}
             </button>
           </div>
         </div>
