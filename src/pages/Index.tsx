@@ -10,7 +10,6 @@ import GalleryView from "@/components/GalleryView";
 import SelfCareView from "@/components/SelfCareView";
 import ProfileView from "@/components/ProfileView";
 import SearchView from "@/components/SearchView";
-import DailyPrompt from "@/components/DailyPrompt";
 import { useEntryCounts, useOnThisDay } from "@/hooks/useEntries";
 
 const spaces = [
@@ -27,15 +26,11 @@ const spaces = [
 const Index = () => {
   const [activeTab, setActiveTab] = useState("home");
   const [entryType, setEntryType] = useState<string | null>(null);
-  const [initialPrompt, setInitialPrompt] = useState<string | undefined>();
   const [showSearch, setShowSearch] = useState(false);
   const { data: counts } = useEntryCounts();
   const { data: onThisDay } = useOnThisDay();
 
-  const openEntry = (type: string, prompt?: string) => {
-    setEntryType(type);
-    setInitialPrompt(prompt);
-  };
+  const openEntry = (type: string) => setEntryType(type);
 
   return (
     <div className="min-h-screen bg-background relative">
@@ -62,14 +57,9 @@ const Index = () => {
               </button>
             </div>
 
-            {/* Daily Prompt */}
-            <div className="mt-6 animate-fade-in-up" style={{ animationDelay: '100ms' }}>
-              <DailyPrompt onAnswer={(prompt) => openEntry("thoughts", prompt)} />
-            </div>
-
             {/* On This Day */}
             {onThisDay && onThisDay.length > 0 && (
-              <div className="mt-4 gradient-warm rounded-2xl p-5 shadow-soft animate-fade-in-up"
+              <div className="mt-6 gradient-warm rounded-2xl p-5 shadow-soft animate-fade-in-up"
                 style={{ animationDelay: '150ms' }}>
                 <p className="text-xs font-medium text-muted-foreground mb-2">📅 On This Day</p>
                 <p className="text-sm text-foreground line-clamp-2 italic">
@@ -81,7 +71,7 @@ const Index = () => {
               </div>
             )}
 
-            <div className="mt-4 glass border border-border/50 rounded-2xl p-5 shadow-soft animate-fade-in-up"
+            <div className="mt-6 glass border border-border/50 rounded-2xl p-5 shadow-soft animate-fade-in-up"
               style={{ animationDelay: '200ms' }}>
               <p className="text-sm text-muted-foreground mb-3">How are you feeling?</p>
               <div className="flex gap-3 justify-center">
@@ -117,6 +107,14 @@ const Index = () => {
                 ))}
               </div>
             </div>
+
+            <div className="mt-8 gradient-warm rounded-2xl p-6 shadow-soft animate-fade-in-up"
+              style={{ animationDelay: '900ms' }}>
+              <p className="text-xs font-medium text-muted-foreground mb-2">✨ Daily Inspiration</p>
+              <p className="font-display text-lg font-semibold text-foreground italic">
+                "In the garden of your mind, plant flowers of kindness and watch them bloom."
+              </p>
+            </div>
           </>
         )}
 
@@ -127,12 +125,7 @@ const Index = () => {
       </div>
 
       <BottomNav activeTab={activeTab} onTabChange={setActiveTab} onAdd={() => openEntry("thoughts")} />
-      <QuickEntry 
-        isOpen={!!entryType} 
-        onClose={() => { setEntryType(null); setInitialPrompt(undefined); }} 
-        entryType={entryType || "thoughts"} 
-        initialPrompt={initialPrompt}
-      />
+      <QuickEntry isOpen={!!entryType} onClose={() => setEntryType(null)} entryType={entryType || "thoughts"} />
       {showSearch && <SearchView onClose={() => setShowSearch(false)} />}
     </div>
   );
