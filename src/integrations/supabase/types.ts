@@ -38,8 +38,36 @@ export type Database = {
         }
         Relationships: []
       }
+      daily_prompts: {
+        Row: {
+          answered: boolean | null
+          created_at: string | null
+          date: string | null
+          id: string
+          prompt_text: string
+          user_id: string
+        }
+        Insert: {
+          answered?: boolean | null
+          created_at?: string | null
+          date?: string | null
+          id?: string
+          prompt_text: string
+          user_id: string
+        }
+        Update: {
+          answered?: boolean | null
+          created_at?: string | null
+          date?: string | null
+          id?: string
+          prompt_text?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       journal_entries: {
         Row: {
+          ai_response: string | null
           content: string
           created_at: string
           entry_type: Database["public"]["Enums"]["entry_type"]
@@ -51,10 +79,12 @@ export type Database = {
           mood: string | null
           tags: string[] | null
           title: string | null
+          unlock_at: string | null
           updated_at: string
           user_id: string
         }
         Insert: {
+          ai_response?: string | null
           content: string
           created_at?: string
           entry_type: Database["public"]["Enums"]["entry_type"]
@@ -66,10 +96,12 @@ export type Database = {
           mood?: string | null
           tags?: string[] | null
           title?: string | null
+          unlock_at?: string | null
           updated_at?: string
           user_id: string
         }
         Update: {
+          ai_response?: string | null
           content?: string
           created_at?: string
           entry_type?: Database["public"]["Enums"]["entry_type"]
@@ -81,6 +113,7 @@ export type Database = {
           mood?: string | null
           tags?: string[] | null
           title?: string | null
+          unlock_at?: string | null
           updated_at?: string
           user_id?: string
         }
@@ -112,6 +145,33 @@ export type Database = {
           display_name?: string | null
           id?: string
           updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_rewards: {
+        Row: {
+          created_at: string | null
+          expires_at: string
+          id: string
+          reward_id: string
+          reward_type: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          expires_at: string
+          id?: string
+          reward_id: string
+          reward_type: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          expires_at?: string
+          id?: string
+          reward_id?: string
+          reward_type?: string
           user_id?: string
         }
         Relationships: []
