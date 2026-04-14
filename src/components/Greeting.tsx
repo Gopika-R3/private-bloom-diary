@@ -1,3 +1,5 @@
+import { useStreak } from "@/hooks/useEntries";
+
 const getGreeting = () => {
   const hour = new Date().getHours();
   if (hour < 6) return { text: "Sweet dreams", emoji: "🌙" };
@@ -9,6 +11,7 @@ const getGreeting = () => {
 
 const Greeting = () => {
   const { text, emoji } = getGreeting();
+  const { data: streak } = useStreak();
   const today = new Date().toLocaleDateString('en-US', { 
     weekday: 'long', month: 'long', day: 'numeric' 
   });
@@ -19,7 +22,11 @@ const Greeting = () => {
       <h1 className="font-display text-3xl sm:text-4xl font-bold text-foreground">
         {text} {emoji}
       </h1>
-      <p className="text-muted-foreground font-body">Your private sanctuary awaits</p>
+      {streak && streak > 0 ? (
+        <p className="text-muted-foreground font-body text-sm">{streak} day streak 🔥 Keep going!</p>
+      ) : (
+        <p className="text-muted-foreground font-body text-sm">What's on your mind today?</p>
+      )}
     </div>
   );
 };

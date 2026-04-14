@@ -1,15 +1,16 @@
 import { useState } from "react";
-import { BookOpen, Lightbulb, Palette, Quote, Moon, Sun, CloudRain, Feather, LogOut, Settings } from "lucide-react";
+import { BookOpen, Lightbulb, Palette, Quote, Moon, Sun, CloudRain, Feather, Search } from "lucide-react";
 import heroBg from "@/assets/hero-bg.jpg";
 import Greeting from "@/components/Greeting";
 import SpaceCard from "@/components/SpaceCard";
 import QuickEntry from "@/components/QuickEntry";
 import BottomNav from "@/components/BottomNav";
 import JournalView from "@/components/JournalView";
-import CircleView from "@/components/CircleView";
+import GalleryView from "@/components/GalleryView";
 import SelfCareView from "@/components/SelfCareView";
-import { useAuth } from "@/hooks/useAuth";
-import { useEntryCounts } from "@/hooks/useEntries";
+import ProfileView from "@/components/ProfileView";
+import SearchView from "@/components/SearchView";
+import { useEntryCounts, useOnThisDay } from "@/hooks/useEntries";
 
 const spaces = [
   { id: "stories", icon: <BookOpen className="w-5 h-5 text-foreground" />, title: "Stories", subtitle: "Your life chapters", color: "bg-blush" },
@@ -25,8 +26,9 @@ const spaces = [
 const Index = () => {
   const [activeTab, setActiveTab] = useState("home");
   const [entryType, setEntryType] = useState<string | null>(null);
-  const { signOut } = useAuth();
+  const [showSearch, setShowSearch] = useState(false);
   const { data: counts } = useEntryCounts();
+  const { data: onThisDay } = useOnThisDay();
 
   const openEntry = (type: string) => setEntryType(type);
 
@@ -47,17 +49,31 @@ const Index = () => {
             <div className="flex items-start justify-between">
               <Greeting />
               <button
-                onClick={signOut}
+                onClick={() => setShowSearch(true)}
                 className="p-2 rounded-xl glass border border-border/50 hover:shadow-soft transition-all mt-1"
-                title="Sign out"
+                title="Search"
               >
-                <LogOut className="w-4 h-4 text-muted-foreground" />
+                <Search className="w-4 h-4 text-muted-foreground" />
               </button>
             </div>
 
-            <div className="mt-8 glass border border-border/50 rounded-2xl p-5 shadow-soft animate-fade-in-up"
+            {/* On This Day */}
+            {onThisDay && onThisDay.length > 0 && (
+              <div className="mt-6 gradient-warm rounded-2xl p-5 shadow-soft animate-fade-in-up"
+                style={{ animationDelay: '150ms' }}>
+                <p className="text-xs font-medium text-muted-foreground mb-2">📅 On This Day</p>
+                <p className="text-sm text-foreground line-clamp-2 italic">
+                  "{onThisDay[0].content}"
+                </p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  {new Date(onThisDay[0].created_at).getFullYear()}
+                </p>
+              </div>
+            )}
+
+            <div className="mt-6 glass border border-border/50 rounded-2xl p-5 shadow-soft animate-fade-in-up"
               style={{ animationDelay: '200ms' }}>
-              <p className="text-sm text-muted-foreground mb-3">Quick mood check</p>
+              <p className="text-sm text-muted-foreground mb-3">How are you feeling?</p>
               <div className="flex gap-3 justify-center">
                 {["😊", "🥰", "😌", "😔", "😤", "🤔"].map((emoji) => (
                   <button
@@ -103,12 +119,14 @@ const Index = () => {
         )}
 
         {activeTab === "journal" && <JournalView />}
-        {activeTab === "circle" && <CircleView />}
+        {activeTab === "gallery" && <GalleryView />}
         {activeTab === "self-care" && <SelfCareView />}
+        {activeTab === "profile" && <ProfileView />}
       </div>
 
       <BottomNav activeTab={activeTab} onTabChange={setActiveTab} onAdd={() => openEntry("thoughts")} />
       <QuickEntry isOpen={!!entryType} onClose={() => setEntryType(null)} entryType={entryType || "thoughts"} />
+      {showSearch && <SearchView onClose={() => setShowSearch(false)} />}
     </div>
   );
 };

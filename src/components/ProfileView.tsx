@@ -1,0 +1,132 @@
+import { useState, useEffect } from "react";
+import { Camera, Save, LogOut, Flame, BookOpen, Image, Heart } from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
+import { useStreak, useEntryCounts, useMediaEntries, useFavoriteEntries } from "@/hooks/useEntries";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+
+const ProfileView = () => {
+  const { user, signOut } = useAuth();
+  const { data: streak } = useStreak();
+  const { data: counts } = useEntryCounts();
+  const { data: media } = useMediaEntries();
+  const { data: favorites } = useFavoriteEntries();
+  const [displayName, setDisplayName] = useState("");
+  const [bio, setBio] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  const totalEntries = counts ? Object.values(counts).reduce((a, b) => a + b, 0) : 0;
+
+  useEffect(() => {
+    if (!user) return;
+    supabase
+      .from("profiles")
+      .select("*")
+      .eq("user_id", user.id)
+      .single()
+      .then(({ data }) => {
+        if (data) {
+          setDisplayName(data.display_name || "");
+          setBio(data.bio || "");
+        }
+      });
+  }, [user]);
+
+  const handleSave = async () => {
+    if (!user) return;
+    setSaving(true);
+    const { error } = await supabase
+      .from("profiles")
+      .update({ display_name: displayName, bio })
+      .eq("user_id", user.id);
+    setSaving(false);
+    if (error) toast.error("Could not save");
+    else toast.success("Profile updated ✨");
+  };
+
+  return (
+    <div className="space-y-6 animate-fade-in-up">
+      <div className="text-center space-y-4">
+        <div className="relative inline-block">
+          <div className="w-24 h-24 rounded-full gradient-sunset shadow-glow flex items-center justify-center text-4xl">
+            {displayName ? displayName[0].toUpperCase() : "✨"}
+          </div>
+        </div>
+        <div>
+          <input
+            value={displayName}
+            onChange={(e) => setDisplayName(e.target.value)}
+            placeholder="Your name"
+            className="font-display text-2xl font-bold text-foreground text-center bg-transparent outline-none w-full"
+          />
+          <textarea
+            value={bio}
+            onChange={(e) => setBio(e.target.value)}
+            placeholder="Write a little about yourself..."
+            className="text-sm text-muted-foreground text-center bg-transparent outline-none w-full resize-none mt-1"
+            rows={2}
+          />
+          <button
+            onClick={handleSave}
+            disabled={saving}
+            className="mt-2 flex items-center gap-2 mx-auto px-4 py-1.5 rounded-full text-xs font-medium
+              gradient-sunset text-primary-foreground shadow-soft hover:shadow-glow transition-all
+              disabled:opacity-50"
+          >
+            <Save className="w-3 h-3" />
+            {saving ? "Saving..." : "Save Profile"}
+          </button>
+        </div>
+      </div>
+
+      {/* Stats */}
+      <div className="grid grid-cols-4 gap-2">
+        {[
+          { icon: Flame, label: "Streak", value: `${streak || 0}🔥`, color: "bg-warm-glow" },
+          { icon: BookOpen, label: "Entries", value: totalEntries, color: "bg-lavender" },
+          { icon: Image, label: "Media", value: media?.length || 0, color: "bg-sky" },
+          { icon: Heart, label: "Favorites", value: favorites?.length || 0, color: "bg-blush" },
+        ].map((stat) => (
+          <div key={stat.label} className={`${stat.color} rounded-2xl p-4 text-center`}>
+            <p className="font-display text-xl font-bold text-foreground">{stat.value}</p>
+            <p className="text-[10px] text-muted-foreground mt-1">{stat.label}</p>
+          </div>
+        ))}
+      </div>
+
+      {/* Mood Breakdown - Top moods */}
+      <div className="glass border border-border/50 rounded-2xl p-5 shadow-soft">
+        <h3 className="font-display font-semibold text-foreground mb-3">Your Spaces</h3>
+        <div className="space-y-2">
+          {Object.entries(counts || {})
+            .sort(([, a], [, b]) => b - a)
+            .slice(0, 5)
+            .map(([type, count]) => (
+              <div key={type} className="flex items-center gap-3">
+                <span className="text-sm capitalize text-foreground w-20">{type}</span>
+                <div className="flex-1 h-2 rounded-full bg-muted overflow-hidden">
+                  <div
+                    className="h-full rounded-full gradient-sunset transition-all duration-500"
+                    style={{ width: `${Math.min((count / totalEntries) * 100, 100)}%` }}
+                  />
+                </div>
+                <span className="text-xs text-muted-foreground w-8 text-right">{count}</span>
+              </div>
+            ))}
+        </div>
+      </div>
+
+      <button
+        onClick={signOut}
+        className="w-full flex items-center justify-center gap-2 py-3 rounded-xl 
+          border border-border/50 text-muted-foreground hover:text-destructive 
+          hover:border-destructive/30 transition-all"
+      >
+        <LogOut className="w-4 h-4" />
+        <span className="text-sm font-medium">Sign Out</span>
+      </button>
+    </div>
+  );
+};
+
+export default ProfileView;

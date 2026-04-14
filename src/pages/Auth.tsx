@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
-import { Heart, Mail, Lock, User, Eye, EyeOff, Sparkles } from "lucide-react";
+import { Heart, Mail, Lock, User, Eye, EyeOff } from "lucide-react";
 import heroBg from "@/assets/hero-bg.jpg";
 
 const Auth = () => {
@@ -55,16 +55,14 @@ const Auth = () => {
       />
 
       <div className="relative z-10 w-full max-w-md animate-fade-in-up">
-        {/* Logo */}
         <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-full gradient-sunset shadow-glow mb-4">
             <Heart className="w-8 h-8 text-primary-foreground" />
           </div>
           <h1 className="font-display text-3xl font-bold text-foreground">Soulspace</h1>
-          <p className="text-muted-foreground text-sm mt-1">Your private sanctuary</p>
+          <p className="text-muted-foreground text-sm mt-1">Your space to feel, grow, and remember</p>
         </div>
 
-        {/* Form */}
         <div className="glass border border-border/50 rounded-3xl p-8 shadow-glow">
           <div className="flex rounded-full bg-muted p-1 mb-6">
             <button
@@ -91,7 +89,7 @@ const Auth = () => {
                   type="text"
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
-                  placeholder="Your beautiful name"
+                  placeholder="Your name"
                   className="w-full pl-11 pr-4 py-3 rounded-xl bg-muted/50 border border-border/50 
                     text-foreground placeholder:text-muted-foreground outline-none
                     focus:ring-2 focus:ring-primary/30 transition-all"
@@ -149,15 +147,9 @@ const Auth = () => {
                 shadow-soft hover:shadow-glow transition-all duration-300
                 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {loading ? "..." : isLogin ? "Enter Your Sanctuary" : "Create Your Space"}
+              {loading ? "..." : isLogin ? "Welcome Back" : "Get Started"}
             </button>
           </form>
-
-          <div className="mt-6 flex items-center justify-center gap-2 text-muted-foreground">
-            <Sparkles className="w-3 h-3" />
-            <p className="text-xs">Completely private. No one will know you're here.</p>
-            <Sparkles className="w-3 h-3" />
-          </div>
         </div>
       </div>
     </div>

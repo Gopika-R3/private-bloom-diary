@@ -44,8 +44,13 @@ export type Database = {
           created_at: string
           entry_type: Database["public"]["Enums"]["entry_type"]
           id: string
+          is_favorite: boolean
           is_shared: boolean
+          media_type: string | null
+          media_url: string | null
           mood: string | null
+          tags: string[] | null
+          title: string | null
           updated_at: string
           user_id: string
         }
@@ -54,8 +59,13 @@ export type Database = {
           created_at?: string
           entry_type: Database["public"]["Enums"]["entry_type"]
           id?: string
+          is_favorite?: boolean
           is_shared?: boolean
+          media_type?: string | null
+          media_url?: string | null
           mood?: string | null
+          tags?: string[] | null
+          title?: string | null
           updated_at?: string
           user_id: string
         }
@@ -64,8 +74,13 @@ export type Database = {
           created_at?: string
           entry_type?: Database["public"]["Enums"]["entry_type"]
           id?: string
+          is_favorite?: boolean
           is_shared?: boolean
+          media_type?: string | null
+          media_url?: string | null
           mood?: string | null
+          tags?: string[] | null
+          title?: string | null
           updated_at?: string
           user_id?: string
         }
