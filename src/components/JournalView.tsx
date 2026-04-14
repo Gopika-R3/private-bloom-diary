@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BookOpen, Calendar, Trash2, Star, Image as ImageIcon } from "lucide-react";
+import { BookOpen, Calendar, Trash2, Star, Image as ImageIcon, Sparkles, Lock } from "lucide-react";
 import { useEntries, useDeleteEntry, useToggleFavorite } from "@/hooks/useEntries";
 import { formatDistanceToNow } from "date-fns";
 import type { Database } from "@/integrations/supabase/types";
@@ -131,6 +131,22 @@ const JournalView = () => {
                           </span>
                         )}
                       </div>
+
+                      {/* AI Response */}
+                      {entry.ai_response && (
+                        <div className="mt-3 gradient-warm rounded-xl p-3 flex items-start gap-2">
+                          <Sparkles className="w-3.5 h-3.5 text-primary mt-0.5 shrink-0" />
+                          <p className="text-xs text-foreground italic leading-relaxed">{entry.ai_response}</p>
+                        </div>
+                      )}
+
+                      {/* Capsule indicator */}
+                      {entry.unlock_at && new Date(entry.unlock_at) > new Date() && (
+                        <div className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
+                          <Lock className="w-3 h-3" />
+                          <span>Opens {formatDistanceToNow(new Date(entry.unlock_at), { addSuffix: true })}</span>
+                        </div>
+                      )}
                     </div>
                     <div className="flex flex-col gap-1 shrink-0">
                       <button
