@@ -1,6 +1,10 @@
-import { BookOpen, Calendar, Filter, Trash2 } from "lucide-react";
-import { useEntries, useDeleteEntry } from "@/hooks/useEntries";
+import { useState } from "react";
+import { BookOpen, Calendar, Trash2, Star, Image as ImageIcon } from "lucide-react";
+import { useEntries, useDeleteEntry, useToggleFavorite } from "@/hooks/useEntries";
 import { formatDistanceToNow } from "date-fns";
+import type { Database } from "@/integrations/supabase/types";
+
+type EntryType = Database["public"]["Enums"]["entry_type"];
 
 const typeConfig: Record<string, { emoji: string; color: string }> = {
   stories: { emoji: "📖", color: "bg-blush" },
@@ -13,25 +17,50 @@ const typeConfig: Record<string, { emoji: string; color: string }> = {
   posts: { emoji: "🦋", color: "bg-blush" },
 };
 
+const filters = [
+  { key: "all", label: "All" },
+  { key: "stories", label: "📖" },
+  { key: "thoughts", label: "💭" },
+  { key: "mood", label: "🌈" },
+  { key: "quotes", label: "✨" },
+  { key: "dreams", label: "🌙" },
+  { key: "highlights", label: "☀️" },
+  { key: "lows", label: "🌧️" },
+  { key: "posts", label: "🦋" },
+];
+
 const JournalView = () => {
-  const { data: entries, isLoading } = useEntries();
+  const [activeFilter, setActiveFilter] = useState<string>("all");
+  const { data: entries, isLoading } = useEntries(
+    activeFilter === "all" ? undefined : (activeFilter as EntryType)
+  );
   const deleteEntry = useDeleteEntry();
+  const toggleFavorite = useToggleFavorite();
 
   return (
-    <div className="space-y-6 animate-fade-in-up">
+    <div className="space-y-5 animate-fade-in-up">
       <div className="flex items-center justify-between">
         <div className="space-y-1">
           <h2 className="font-display text-2xl font-bold text-foreground">Journal</h2>
           <p className="text-muted-foreground text-sm">Your beautiful timeline</p>
         </div>
-        <div className="flex gap-2">
-          <button className="p-2 rounded-xl glass border border-border/50 hover:shadow-soft transition-all">
-            <Calendar className="w-4 h-4 text-muted-foreground" />
+      </div>
+
+      {/* Category Filters */}
+      <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
+        {filters.map((f) => (
+          <button
+            key={f.key}
+            onClick={() => setActiveFilter(f.key)}
+            className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all
+              ${activeFilter === f.key
+                ? "gradient-sunset text-primary-foreground shadow-soft"
+                : "glass border border-border/50 text-muted-foreground hover:text-foreground"
+              }`}
+          >
+            {f.label}
           </button>
-          <button className="p-2 rounded-xl glass border border-border/50 hover:shadow-soft transition-all">
-            <Filter className="w-4 h-4 text-muted-foreground" />
-          </button>
-        </div>
+        ))}
       </div>
 
       {isLoading ? (
@@ -55,42 +84,70 @@ const JournalView = () => {
             return (
               <div
                 key={entry.id}
-                className="glass border border-border/50 rounded-2xl p-5 shadow-soft 
+                className="glass border border-border/50 rounded-2xl overflow-hidden shadow-soft 
                   hover:shadow-glow transition-all duration-300 group animate-fade-in-up"
-                style={{ animationDelay: `${i * 80}ms` }}
+                style={{ animationDelay: `${i * 60}ms` }}
               >
-                <div className="flex items-start gap-4">
-                  <div className={`${config.color} w-10 h-10 rounded-xl flex items-center justify-center shrink-0`}>
-                    <span className="text-lg">{config.emoji}</span>
+                {/* Media thumbnail */}
+                {entry.media_url && (
+                  <div className="relative">
+                    {entry.media_type === "video" ? (
+                      <video src={entry.media_url} className="w-full h-40 object-cover" />
+                    ) : (
+                      <img src={entry.media_url} alt="" className="w-full h-40 object-cover" />
+                    )}
+                    {entry.media_type === "video" && (
+                      <div className="absolute inset-0 flex items-center justify-center bg-foreground/10">
+                        <div className="w-10 h-10 rounded-full bg-background/80 flex items-center justify-center">
+                          ▶
+                        </div>
+                      </div>
+                    )}
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm text-foreground leading-relaxed">{entry.content}</p>
-                    <div className="flex items-center gap-2 mt-2">
-                      <span className="text-xs text-muted-foreground">
-                        {formatDistanceToNow(new Date(entry.created_at), { addSuffix: true })}
-                      </span>
-                      <span className="text-xs px-2 py-0.5 rounded-full bg-muted text-muted-foreground capitalize">
-                        {entry.entry_type}
-                      </span>
-                      {entry.mood && (
-                        <span className="text-xs px-2 py-0.5 rounded-full bg-blush text-foreground">
-                          {entry.mood}
-                        </span>
+                )}
+
+                <div className="p-5">
+                  <div className="flex items-start gap-4">
+                    <div className={`${config.color} w-10 h-10 rounded-xl flex items-center justify-center shrink-0`}>
+                      <span className="text-lg">{config.emoji}</span>
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      {entry.title && (
+                        <h3 className="font-display font-semibold text-foreground mb-1">{entry.title}</h3>
                       )}
-                      {entry.is_shared && (
-                        <span className="text-xs px-2 py-0.5 rounded-full bg-sage text-secondary-foreground">
-                          shared
+                      <p className="text-sm text-foreground leading-relaxed">{entry.content}</p>
+                      <div className="flex items-center gap-2 mt-2 flex-wrap">
+                        <span className="text-xs text-muted-foreground">
+                          {formatDistanceToNow(new Date(entry.created_at), { addSuffix: true })}
                         </span>
-                      )}
+                        {entry.mood && (
+                          <span className="text-xs px-2 py-0.5 rounded-full bg-blush text-foreground">
+                            {entry.mood}
+                          </span>
+                        )}
+                        {entry.is_shared && (
+                          <span className="text-xs px-2 py-0.5 rounded-full bg-sage text-secondary-foreground">
+                            shared
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex flex-col gap-1 shrink-0">
+                      <button
+                        onClick={() => toggleFavorite.mutate({ id: entry.id, isFavorite: !entry.is_favorite })}
+                        className="p-1.5 rounded-lg hover:bg-muted/50 transition-all"
+                      >
+                        <Star className={`w-3.5 h-3.5 ${entry.is_favorite ? "text-golden fill-golden" : "text-muted-foreground"}`} />
+                      </button>
+                      <button
+                        onClick={() => deleteEntry.mutate(entry.id)}
+                        className="opacity-0 group-hover:opacity-100 p-1.5 rounded-lg 
+                          hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-all"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
                     </div>
                   </div>
-                  <button
-                    onClick={() => deleteEntry.mutate(entry.id)}
-                    className="opacity-0 group-hover:opacity-100 p-1.5 rounded-lg 
-                      hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-all"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
                 </div>
               </div>
             );
