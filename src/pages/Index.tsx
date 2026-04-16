@@ -129,7 +129,7 @@ const Index = () => {
         {activeTab === "profile" && <ProfileView />}
       </div>
 
-      <BottomNav activeTab={activeTab} onTabChange={setActiveTab} onAdd={() => openEntry("thoughts")} />
+      <BottomNav activeTab={activeTab} onTabChange={handleTabChange} onAdd={() => openEntry("thoughts")} />
       <QuickEntry isOpen={!!entryType} onClose={() => setEntryType(null)} entryType={entryType || "thoughts"} />
       {showSearch && <SearchView onClose={() => setShowSearch(false)} />}
     </div>
