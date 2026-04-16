@@ -32,6 +32,11 @@ const Index = () => {
 
   const openEntry = (type: string) => setEntryType(type);
 
+  const handleTabChange = (tab: string) => {
+    setActiveTab(tab);
+    window.scrollTo(0, 0);
+  };
+
   return (
     <div className="min-h-screen bg-background relative">
       <div
