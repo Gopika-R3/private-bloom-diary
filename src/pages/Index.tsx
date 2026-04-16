@@ -32,6 +32,11 @@ const Index = () => {
 
   const openEntry = (type: string) => setEntryType(type);
 
+  const handleTabChange = (tab: string) => {
+    setActiveTab(tab);
+    window.scrollTo(0, 0);
+  };
+
   return (
     <div className="min-h-screen bg-background relative">
       <div
@@ -124,7 +129,7 @@ const Index = () => {
         {activeTab === "profile" && <ProfileView />}
       </div>
 
-      <BottomNav activeTab={activeTab} onTabChange={setActiveTab} onAdd={() => openEntry("thoughts")} />
+      <BottomNav activeTab={activeTab} onTabChange={handleTabChange} onAdd={() => openEntry("thoughts")} />
       <QuickEntry isOpen={!!entryType} onClose={() => setEntryType(null)} entryType={entryType || "thoughts"} />
       {showSearch && <SearchView onClose={() => setShowSearch(false)} />}
     </div>
