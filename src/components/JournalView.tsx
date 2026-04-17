@@ -2,6 +2,7 @@ import { useState } from "react";
 import { BookOpen, Calendar, Trash2, Star, Image as ImageIcon } from "lucide-react";
 import { useEntries, useDeleteEntry, useToggleFavorite } from "@/hooks/useEntries";
 import { formatDistanceToNow } from "date-fns";
+import AICompanion from "@/components/AICompanion";
 import type { Database } from "@/integrations/supabase/types";
 
 type EntryType = Database["public"]["Enums"]["entry_type"];
@@ -147,6 +148,9 @@ const JournalView = () => {
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
+                  </div>
+                  <div className="mt-3 pt-3 border-t border-border/40">
+                    <AICompanion content={entry.content} mood={entry.mood} entryType={entry.entry_type} compact />
                   </div>
                 </div>
               </div>

@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 const ProfileView = () => {
   const { user, signOut } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const { data: streak } = useStreak();
   const { data: counts } = useEntryCounts();
   const { data: media } = useMediaEntries();
@@ -115,6 +116,28 @@ const ProfileView = () => {
             ))}
         </div>
       </div>
+
+      {/* Theme toggle */}
+      <button
+        onClick={toggleTheme}
+        className="w-full flex items-center justify-between p-4 rounded-2xl glass border border-border/50 
+          hover:shadow-soft transition-all"
+      >
+        <div className="flex items-center gap-3">
+          {theme === "dark" ? (
+            <Moon className="w-4 h-4 text-foreground" />
+          ) : (
+            <Sun className="w-4 h-4 text-foreground" />
+          )}
+          <div className="text-left">
+            <p className="text-sm font-medium text-foreground">Theme</p>
+            <p className="text-xs text-muted-foreground capitalize">{theme} mode</p>
+          </div>
+        </div>
+        <div className={`w-11 h-6 rounded-full p-0.5 transition-colors ${theme === "dark" ? "bg-primary" : "bg-muted"}`}>
+          <div className={`w-5 h-5 rounded-full bg-background shadow-sm transition-transform ${theme === "dark" ? "translate-x-5" : "translate-x-0"}`} />
+        </div>
+      </button>
 
       <button
         onClick={signOut}
