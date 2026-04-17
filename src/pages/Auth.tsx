@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { Heart, Mail, Lock, User, Eye, EyeOff } from "lucide-react";
+import { lovable } from "@/integrations/lovable";
 import heroBg from "@/assets/hero-bg.jpg";
 
 const Auth = () => {
