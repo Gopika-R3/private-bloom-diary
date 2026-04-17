@@ -298,6 +298,13 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      find_profile_by_invite: {
+        Args: { _code: string }
+        Returns: {
+          display_name: string
+          user_id: string
+        }[]
+      }
       generate_invite_code: { Args: never; Returns: string }
     }
     Enums: {
