@@ -1,0 +1,61 @@
+// Curated quote pool — same quote for everyone on a given day
+const QUOTES: { text: string; author: string }[] = [
+  { text: "You are the sky. Everything else — it's just the weather.", author: "Pema Chödrön" },
+  { text: "Almost everything will work again if you unplug it for a few minutes — including you.", author: "Anne Lamott" },
+  { text: "Be gentle with yourself, you're doing the best you can.", author: "Unknown" },
+  { text: "Healing is not linear.", author: "Unknown" },
+  { text: "Your soft heart is your superpower.", author: "Unknown" },
+  { text: "What you seek is seeking you.", author: "Rumi" },
+  { text: "The wound is the place where the Light enters you.", author: "Rumi" },
+  { text: "You don't have to be positive all the time. It's perfectly okay to feel sad.", author: "Lori Deschene" },
+  { text: "Tiny things are still things.", author: "Unknown" },
+  { text: "You are allowed to be both a masterpiece and a work in progress.", author: "Sophia Bush" },
+  { text: "Rest is productive.", author: "Unknown" },
+  { text: "Your only obligation in any lifetime is to be true to yourself.", author: "Richard Bach" },
+  { text: "Soft girl with a strong soul.", author: "Unknown" },
+  { text: "She remembered who she was and the game changed.", author: "Lalah Delia" },
+  { text: "You can't pour from an empty cup. Take care of yourself first.", author: "Unknown" },
+  { text: "And still, like dust, I'll rise.", author: "Maya Angelou" },
+  { text: "There is a crack in everything. That's how the light gets in.", author: "Leonard Cohen" },
+  { text: "Be the love you never received.", author: "Rune Lazuli" },
+  { text: "Quiet days are sacred.", author: "Unknown" },
+  { text: "You are not behind in life. There is no schedule.", author: "Unknown" },
+  { text: "Soft is not weak. Soft is brave.", author: "Unknown" },
+  { text: "Slow living. Soft heart. Wild soul.", author: "Unknown" },
+  { text: "You are loved just for being who you are.", author: "Ram Dass" },
+  { text: "The most beautiful people we have known are those who have known defeat, known suffering, and have found their way out.", author: "Elisabeth Kübler-Ross" },
+  { text: "Tomorrow is fresh, with no mistakes in it yet.", author: "L.M. Montgomery" },
+  { text: "What if I fall? Oh, but my darling, what if you fly?", author: "Erin Hanson" },
+  { text: "You are the magic.", author: "Unknown" },
+  { text: "Trust the timing of your life.", author: "Unknown" },
+  { text: "She is water — soft enough to offer life, tough enough to drown it away.", author: "Unknown" },
+  { text: "Bloom where you are planted.", author: "Unknown" },
+  { text: "Do small things with great love.", author: "Mother Teresa" },
+  { text: "Wherever you go, go with all your heart.", author: "Confucius" },
+  { text: "Stars can't shine without darkness.", author: "Unknown" },
+  { text: "You are a poem the world is still learning to read.", author: "Unknown" },
+  { text: "Inhale courage. Exhale fear.", author: "Unknown" },
+  { text: "Comparison is the thief of joy.", author: "Theodore Roosevelt" },
+  { text: "You are doing better than you think.", author: "Unknown" },
+  { text: "Be a soft place to land.", author: "Unknown" },
+  { text: "The same boiling water that softens the potato hardens the egg. It's about what you're made of, not the circumstances.", author: "Unknown" },
+  { text: "Note to self: you've come a long way.", author: "Unknown" },
+  { text: "Gentle reminder: you are worthy of slow mornings and good things.", author: "Unknown" },
+  { text: "Feelings are visitors. Let them come and go.", author: "Mooji" },
+  { text: "Look for the magic in every moment.", author: "Unknown" },
+  { text: "Romanticize your life.", author: "Unknown" },
+  { text: "She was powerful not because she wasn't scared, but because she went on so strongly despite the fear.", author: "Atticus" },
+  { text: "Be the energy you want to attract.", author: "Unknown" },
+  { text: "Stay close to anything that makes you glad you are alive.", author: "Hafiz" },
+  { text: "Your vibe attracts your tribe.", author: "Unknown" },
+  { text: "Soft heart in a hard world.", author: "Unknown" },
+  { text: "You are the universe experiencing itself.", author: "Alan Watts" },
+];
+
+export const getDailyQuote = () => {
+  const now = new Date();
+  // YYYY-MM-DD as a deterministic seed
+  const seed = now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
+  const idx = seed % QUOTES.length;
+  return QUOTES[idx];
+};
