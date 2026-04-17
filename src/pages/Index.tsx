@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BookOpen, Lightbulb, Palette, Quote, Moon, Sun, CloudRain, Feather, Search } from "lucide-react";
+import { BookOpen, Lightbulb, Palette, Quote, Sun, CloudRain, Feather, Search, Heart, User, Sparkles } from "lucide-react";
 import heroBg from "@/assets/hero-bg.jpg";
 import Greeting from "@/components/Greeting";
 import SpaceCard from "@/components/SpaceCard";
@@ -10,27 +10,44 @@ import GalleryView from "@/components/GalleryView";
 import SelfCareView from "@/components/SelfCareView";
 import ProfileView from "@/components/ProfileView";
 import SearchView from "@/components/SearchView";
+import CircleView from "@/components/CircleView";
+import RewardsView from "@/components/RewardsView";
+import DailyQuote from "@/components/DailyQuote";
+import StoryRing from "@/components/StoryRing";
+import StoryCreator from "@/components/StoryCreator";
+import StoryViewer from "@/components/StoryViewer";
 import { useEntryCounts, useOnThisDay } from "@/hooks/useEntries";
 
 const spaces = [
-  { id: "stories", icon: <BookOpen className="w-5 h-5 text-foreground" />, title: "Stories", subtitle: "Your life chapters", color: "bg-blush" },
+  { id: "stories", icon: <Sparkles className="w-5 h-5 text-foreground" />, title: "Stories", subtitle: "24h moments", color: "bg-blush" },
   { id: "thoughts", icon: <Lightbulb className="w-5 h-5 text-foreground" />, title: "Thoughts", subtitle: "Mind whispers", color: "bg-lavender" },
   { id: "mood", icon: <Palette className="w-5 h-5 text-foreground" />, title: "Mood", subtitle: "Color your feelings", color: "bg-warm-glow" },
   { id: "quotes", icon: <Quote className="w-5 h-5 text-foreground" />, title: "Quotes", subtitle: "Words that heal", color: "bg-sage" },
-  { id: "dreams", icon: <Moon className="w-5 h-5 text-foreground" />, title: "Dreams", subtitle: "Night visions", color: "bg-sky" },
   { id: "highlights", icon: <Sun className="w-5 h-5 text-foreground" />, title: "Highlights", subtitle: "Best moments", color: "bg-warm-glow" },
   { id: "lows", icon: <CloudRain className="w-5 h-5 text-foreground" />, title: "Lows", subtitle: "It's okay to feel", color: "bg-muted" },
   { id: "posts", icon: <Feather className="w-5 h-5 text-foreground" />, title: "Posts", subtitle: "Share beautifully", color: "bg-blush" },
+  { id: "journal", icon: <BookOpen className="w-5 h-5 text-foreground" />, title: "Journal", subtitle: "Your timeline", color: "bg-sky", isView: true },
 ];
 
 const Index = () => {
   const [activeTab, setActiveTab] = useState("home");
   const [entryType, setEntryType] = useState<string | null>(null);
   const [showSearch, setShowSearch] = useState(false);
+  const [showStoryCreator, setShowStoryCreator] = useState(false);
+  const [viewingStoryUserId, setViewingStoryUserId] = useState<string | null>(null);
+  const [showJournal, setShowJournal] = useState(false);
   const { data: counts } = useEntryCounts();
   const { data: onThisDay } = useOnThisDay();
 
-  const openEntry = (type: string) => setEntryType(type);
+  const openSpace = (space: typeof spaces[number]) => {
+    if (space.id === "stories") {
+      setShowStoryCreator(true);
+    } else if (space.isView) {
+      setShowJournal(true);
+    } else {
+      setEntryType(space.id);
+    }
+  };
 
   const handleTabChange = (tab: string) => {
     setActiveTab(tab);
