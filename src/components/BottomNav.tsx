@@ -1,4 +1,4 @@
-import { Home, BookOpen, Heart, Image, Plus, User } from "lucide-react";
+import { Home, BookOpen, Heart, Image, Plus, Users, Trophy } from "lucide-react";
 
 interface BottomNavProps {
   activeTab: string;
@@ -8,10 +8,9 @@ interface BottomNavProps {
 
 const tabs = [
   { id: "home", icon: Home, label: "Home" },
-  { id: "journal", icon: BookOpen, label: "Journal" },
+  { id: "circle", icon: Users, label: "Circle" },
+  { id: "rewards", icon: Trophy, label: "Rewards" },
   { id: "gallery", icon: Image, label: "Gallery" },
-  { id: "self-care", icon: Heart, label: "Care" },
-  { id: "profile", icon: User, label: "You" },
 ];
 
 const BottomNav = ({ activeTab, onTabChange, onAdd }: BottomNavProps) => {

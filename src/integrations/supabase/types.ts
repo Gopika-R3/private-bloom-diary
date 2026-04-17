@@ -126,6 +126,8 @@ export type Database = {
           created_at: string
           display_name: string | null
           id: string
+          invite_code: string | null
+          profile_answers: Json | null
           updated_at: string
           user_id: string
         }
@@ -135,6 +137,8 @@ export type Database = {
           created_at?: string
           display_name?: string | null
           id?: string
+          invite_code?: string | null
+          profile_answers?: Json | null
           updated_at?: string
           user_id: string
         }
@@ -144,7 +148,90 @@ export type Database = {
           created_at?: string
           display_name?: string | null
           id?: string
+          invite_code?: string | null
+          profile_answers?: Json | null
           updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      stories: {
+        Row: {
+          caption: string | null
+          created_at: string
+          expires_at: string
+          id: string
+          media_type: string
+          media_url: string
+          save_to_archive: boolean
+          user_id: string
+        }
+        Insert: {
+          caption?: string | null
+          created_at?: string
+          expires_at?: string
+          id?: string
+          media_type?: string
+          media_url: string
+          save_to_archive?: boolean
+          user_id: string
+        }
+        Update: {
+          caption?: string | null
+          created_at?: string
+          expires_at?: string
+          id?: string
+          media_type?: string
+          media_url?: string
+          save_to_archive?: boolean
+          user_id?: string
+        }
+        Relationships: []
+      }
+      streak_freezes: {
+        Row: {
+          created_at: string
+          id: string
+          used_for_date: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          used_for_date: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          used_for_date?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_inventory: {
+        Row: {
+          acquired_at: string
+          id: string
+          item_id: string
+          item_type: string
+          quantity: number
+          user_id: string
+        }
+        Insert: {
+          acquired_at?: string
+          id?: string
+          item_id: string
+          item_type: string
+          quantity?: number
+          user_id: string
+        }
+        Update: {
+          acquired_at?: string
+          id?: string
+          item_id?: string
+          item_type?: string
+          quantity?: number
           user_id?: string
         }
         Relationships: []
@@ -176,12 +263,49 @@ export type Database = {
         }
         Relationships: []
       }
+      user_xp: {
+        Row: {
+          gems: number
+          league: string
+          updated_at: string
+          user_id: string
+          week_started_at: string
+          week_xp: number
+          xp: number
+        }
+        Insert: {
+          gems?: number
+          league?: string
+          updated_at?: string
+          user_id: string
+          week_started_at?: string
+          week_xp?: number
+          xp?: number
+        }
+        Update: {
+          gems?: number
+          league?: string
+          updated_at?: string
+          user_id?: string
+          week_started_at?: string
+          week_xp?: number
+          xp?: number
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      find_profile_by_invite: {
+        Args: { _code: string }
+        Returns: {
+          display_name: string
+          user_id: string
+        }[]
+      }
+      generate_invite_code: { Args: never; Returns: string }
     }
     Enums: {
       entry_type:

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BookOpen, Lightbulb, Palette, Quote, Moon, Sun, CloudRain, Feather, Search } from "lucide-react";
+import { BookOpen, Lightbulb, Palette, Quote, Sun, CloudRain, Feather, Search, Heart, User, Sparkles } from "lucide-react";
 import heroBg from "@/assets/hero-bg.jpg";
 import Greeting from "@/components/Greeting";
 import SpaceCard from "@/components/SpaceCard";
@@ -10,27 +10,44 @@ import GalleryView from "@/components/GalleryView";
 import SelfCareView from "@/components/SelfCareView";
 import ProfileView from "@/components/ProfileView";
 import SearchView from "@/components/SearchView";
+import CircleView from "@/components/CircleView";
+import RewardsView from "@/components/RewardsView";
+import DailyQuote from "@/components/DailyQuote";
+import StoryRing from "@/components/StoryRing";
+import StoryCreator from "@/components/StoryCreator";
+import StoryViewer from "@/components/StoryViewer";
 import { useEntryCounts, useOnThisDay } from "@/hooks/useEntries";
 
 const spaces = [
-  { id: "stories", icon: <BookOpen className="w-5 h-5 text-foreground" />, title: "Stories", subtitle: "Your life chapters", color: "bg-blush" },
+  { id: "stories", icon: <Sparkles className="w-5 h-5 text-foreground" />, title: "Stories", subtitle: "24h moments", color: "bg-blush" },
   { id: "thoughts", icon: <Lightbulb className="w-5 h-5 text-foreground" />, title: "Thoughts", subtitle: "Mind whispers", color: "bg-lavender" },
   { id: "mood", icon: <Palette className="w-5 h-5 text-foreground" />, title: "Mood", subtitle: "Color your feelings", color: "bg-warm-glow" },
   { id: "quotes", icon: <Quote className="w-5 h-5 text-foreground" />, title: "Quotes", subtitle: "Words that heal", color: "bg-sage" },
-  { id: "dreams", icon: <Moon className="w-5 h-5 text-foreground" />, title: "Dreams", subtitle: "Night visions", color: "bg-sky" },
   { id: "highlights", icon: <Sun className="w-5 h-5 text-foreground" />, title: "Highlights", subtitle: "Best moments", color: "bg-warm-glow" },
   { id: "lows", icon: <CloudRain className="w-5 h-5 text-foreground" />, title: "Lows", subtitle: "It's okay to feel", color: "bg-muted" },
   { id: "posts", icon: <Feather className="w-5 h-5 text-foreground" />, title: "Posts", subtitle: "Share beautifully", color: "bg-blush" },
+  { id: "journal", icon: <BookOpen className="w-5 h-5 text-foreground" />, title: "Journal", subtitle: "Your timeline", color: "bg-sky", isView: true },
 ];
 
 const Index = () => {
   const [activeTab, setActiveTab] = useState("home");
   const [entryType, setEntryType] = useState<string | null>(null);
   const [showSearch, setShowSearch] = useState(false);
+  const [showStoryCreator, setShowStoryCreator] = useState(false);
+  const [viewingStoryUserId, setViewingStoryUserId] = useState<string | null>(null);
+  const [showJournal, setShowJournal] = useState(false);
   const { data: counts } = useEntryCounts();
   const { data: onThisDay } = useOnThisDay();
 
-  const openEntry = (type: string) => setEntryType(type);
+  const openSpace = (space: typeof spaces[number]) => {
+    if (space.id === "stories") {
+      setShowStoryCreator(true);
+    } else if (space.isView) {
+      setShowJournal(true);
+    } else {
+      setEntryType(space.id);
+    }
+  };
 
   const handleTabChange = (tab: string) => {
     setActiveTab(tab);
@@ -62,9 +79,22 @@ const Index = () => {
               </button>
             </div>
 
+            {/* Daily quote (top) */}
+            <div className="mt-5">
+              <DailyQuote />
+            </div>
+
+            {/* Stories ring */}
+            <div className="mt-5">
+              <StoryRing
+                onAdd={() => setShowStoryCreator(true)}
+                onView={(uid) => setViewingStoryUserId(uid)}
+              />
+            </div>
+
             {/* On This Day */}
             {onThisDay && onThisDay.length > 0 && (
-              <div className="mt-6 gradient-warm rounded-2xl p-5 shadow-soft animate-fade-in-up"
+              <div className="mt-5 gradient-warm rounded-2xl p-5 shadow-soft animate-fade-in-up"
                 style={{ animationDelay: '150ms' }}>
                 <p className="text-xs font-medium text-muted-foreground mb-2">📅 On This Day</p>
                 <p className="text-sm text-foreground line-clamp-2 italic">
@@ -76,14 +106,14 @@ const Index = () => {
               </div>
             )}
 
-            <div className="mt-6 glass border border-border/50 rounded-2xl p-5 shadow-soft animate-fade-in-up"
+            <div className="mt-5 glass border border-border/50 rounded-2xl p-5 shadow-soft animate-fade-in-up"
               style={{ animationDelay: '200ms' }}>
               <p className="text-sm text-muted-foreground mb-3">How are you feeling?</p>
               <div className="flex gap-3 justify-center">
                 {["😊", "🥰", "😌", "😔", "😤", "🤔"].map((emoji) => (
                   <button
                     key={emoji}
-                    onClick={() => openEntry("mood")}
+                    onClick={() => setEntryType("mood")}
                     className="text-2xl hover:scale-125 active:scale-95 transition-transform duration-200"
                   >
                     {emoji}
@@ -104,34 +134,62 @@ const Index = () => {
                     icon={space.icon}
                     title={space.title}
                     subtitle={space.subtitle}
-                    count={counts?.[space.id] || 0}
+                    count={space.id === "stories" ? 0 : (counts?.[space.id] || 0)}
                     colorClass={space.color}
-                    onClick={() => openEntry(space.id)}
+                    onClick={() => openSpace(space)}
                     delay={400 + i * 80}
                   />
                 ))}
               </div>
             </div>
 
-            <div className="mt-8 gradient-warm rounded-2xl p-6 shadow-soft animate-fade-in-up"
-              style={{ animationDelay: '900ms' }}>
-              <p className="text-xs font-medium text-muted-foreground mb-2">✨ Daily Inspiration</p>
-              <p className="font-display text-lg font-semibold text-foreground italic">
-                "In the garden of your mind, plant flowers of kindness and watch them bloom."
-              </p>
+            {/* Quick links */}
+            <div className="mt-6 grid grid-cols-2 gap-3">
+              <button
+                onClick={() => handleTabChange("self-care")}
+                className="glass border border-border/50 rounded-2xl p-4 flex items-center gap-3 hover:shadow-soft transition-all"
+              >
+                <Heart className="w-5 h-5 text-foreground" />
+                <span className="text-sm font-medium text-foreground">Self Care</span>
+              </button>
+              <button
+                onClick={() => handleTabChange("profile")}
+                className="glass border border-border/50 rounded-2xl p-4 flex items-center gap-3 hover:shadow-soft transition-all"
+              >
+                <User className="w-5 h-5 text-foreground" />
+                <span className="text-sm font-medium text-foreground">You</span>
+              </button>
             </div>
           </>
         )}
 
-        {activeTab === "journal" && <JournalView />}
+        {activeTab === "circle" && <CircleView />}
+        {activeTab === "rewards" && <RewardsView />}
         {activeTab === "gallery" && <GalleryView />}
         {activeTab === "self-care" && <SelfCareView />}
         {activeTab === "profile" && <ProfileView />}
       </div>
 
-      <BottomNav activeTab={activeTab} onTabChange={handleTabChange} onAdd={() => openEntry("thoughts")} />
+      <BottomNav activeTab={activeTab} onTabChange={handleTabChange} onAdd={() => setEntryType("thoughts")} />
       <QuickEntry isOpen={!!entryType} onClose={() => setEntryType(null)} entryType={entryType || "thoughts"} />
+      <StoryCreator isOpen={showStoryCreator} onClose={() => setShowStoryCreator(false)} />
+      {viewingStoryUserId && (
+        <StoryViewer startUserId={viewingStoryUserId} onClose={() => setViewingStoryUserId(null)} />
+      )}
       {showSearch && <SearchView onClose={() => setShowSearch(false)} />}
+      {showJournal && (
+        <div className="fixed inset-0 z-40 bg-background overflow-y-auto">
+          <div className="max-w-lg mx-auto px-5 pt-6 pb-10">
+            <button
+              onClick={() => setShowJournal(false)}
+              className="mb-4 text-sm text-muted-foreground hover:text-foreground"
+            >
+              ← Back
+            </button>
+            <JournalView />
+          </div>
+        </div>
+      )}
     </div>
   );
 };
