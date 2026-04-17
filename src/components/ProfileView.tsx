@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
-import { Camera, Save, LogOut, Flame, BookOpen, Image, Heart } from "lucide-react";
+import { Camera, Save, LogOut, Flame, BookOpen, Image, Heart, Moon, Sun } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { useTheme } from "@/hooks/useTheme";
 import { useStreak, useEntryCounts, useMediaEntries, useFavoriteEntries } from "@/hooks/useEntries";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
