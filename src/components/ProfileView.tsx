@@ -1,9 +1,11 @@
 import { useState, useEffect } from "react";
-import { Camera, Save, LogOut, Flame, BookOpen, Image, Heart, Moon, Sun } from "lucide-react";
+import { Save, LogOut, Flame, BookOpen, Image, Heart, Moon, Sun, Sparkles, ChevronRight } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useTheme } from "@/hooks/useTheme";
 import { useStreak, useEntryCounts, useMediaEntries, useFavoriteEntries } from "@/hooks/useEntries";
 import { supabase } from "@/integrations/supabase/client";
+import { calcProfileCompletion } from "@/lib/profileQuestions";
+import ProfileBuilder from "./ProfileBuilder";
 import { toast } from "sonner";
 
 const ProfileView = () => {
@@ -15,9 +17,12 @@ const ProfileView = () => {
   const { data: favorites } = useFavoriteEntries();
   const [displayName, setDisplayName] = useState("");
   const [bio, setBio] = useState("");
+  const [profileAnswers, setProfileAnswers] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
+  const [showBuilder, setShowBuilder] = useState(false);
 
   const totalEntries = counts ? Object.values(counts).reduce((a, b) => a + b, 0) : 0;
+  const completion = calcProfileCompletion(profileAnswers);
 
   useEffect(() => {
     if (!user) return;
@@ -25,14 +30,15 @@ const ProfileView = () => {
       .from("profiles")
       .select("*")
       .eq("user_id", user.id)
-      .single()
+      .maybeSingle()
       .then(({ data }) => {
         if (data) {
           setDisplayName(data.display_name || "");
           setBio(data.bio || "");
+          setProfileAnswers((data.profile_answers as Record<string, string>) || {});
         }
       });
-  }, [user]);
+  }, [user, showBuilder]);
 
   const handleSave = async () => {
     if (!user) return;
@@ -46,8 +52,22 @@ const ProfileView = () => {
     else toast.success("Profile updated ✨");
   };
 
+  if (showBuilder) {
+    return (
+      <div className="space-y-4">
+        <button
+          onClick={() => setShowBuilder(false)}
+          className="text-sm text-muted-foreground hover:text-foreground"
+        >
+          ← Back
+        </button>
+        <ProfileBuilder />
+      </div>
+    );
+  }
+
   return (
-    <div className="space-y-6 animate-fade-in-up">
+    <div className="space-y-6 animate-fade-in-up pb-4">
       <div className="text-center space-y-4">
         <div className="relative inline-block">
           <div className="w-24 h-24 rounded-full gradient-sunset shadow-glow flex items-center justify-center text-4xl">
@@ -80,6 +100,30 @@ const ProfileView = () => {
           </button>
         </div>
       </div>
+
+      {/* Profile completion banner */}
+      <button
+        onClick={() => setShowBuilder(true)}
+        className="w-full glass border border-border/50 rounded-2xl p-4 flex items-center gap-3 hover:shadow-soft transition-all text-left"
+      >
+        <div className="w-10 h-10 rounded-full gradient-warm flex items-center justify-center shrink-0">
+          <Sparkles className="w-5 h-5 text-foreground" />
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className="font-display font-semibold text-foreground">About You</p>
+          <p className="text-xs text-muted-foreground">
+            {completion === 0
+              ? "Tell Soulspace about you ✨"
+              : completion === 100
+              ? "Your profile is complete!"
+              : `${completion}% complete — keep going`}
+          </p>
+          <div className="mt-1 h-1.5 rounded-full bg-muted overflow-hidden">
+            <div className="h-full gradient-sunset transition-all" style={{ width: `${completion}%` }} />
+          </div>
+        </div>
+        <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
+      </button>
 
       {/* Stats */}
       <div className="grid grid-cols-4 gap-2">

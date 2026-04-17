@@ -19,7 +19,6 @@ const entryConfig: Record<string, { placeholder: string; icon: string; color: st
   thoughts: { placeholder: "What's on your mind...", icon: "💭", color: "bg-lavender" },
   mood: { placeholder: "How was your day...", icon: "🌈", color: "bg-warm-glow" },
   quotes: { placeholder: "A quote that touched your soul...", icon: "✨", color: "bg-sage" },
-  dreams: { placeholder: "What did you dream about...", icon: "🌙", color: "bg-sky" },
   highlights: { placeholder: "The best part of today was...", icon: "☀️", color: "bg-warm-glow" },
   lows: { placeholder: "The hardest part was...", icon: "🌧️", color: "bg-muted" },
   posts: { placeholder: "Share something beautiful...", icon: "🦋", color: "bg-blush" },

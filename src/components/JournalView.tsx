@@ -24,7 +24,6 @@ const filters = [
   { key: "thoughts", label: "💭" },
   { key: "mood", label: "🌈" },
   { key: "quotes", label: "✨" },
-  { key: "dreams", label: "🌙" },
   { key: "highlights", label: "☀️" },
   { key: "lows", label: "🌧️" },
   { key: "posts", label: "🦋" },
