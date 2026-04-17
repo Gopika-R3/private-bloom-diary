@@ -79,9 +79,22 @@ const Index = () => {
               </button>
             </div>
 
+            {/* Daily quote (top) */}
+            <div className="mt-5">
+              <DailyQuote />
+            </div>
+
+            {/* Stories ring */}
+            <div className="mt-5">
+              <StoryRing
+                onAdd={() => setShowStoryCreator(true)}
+                onView={(uid) => setViewingStoryUserId(uid)}
+              />
+            </div>
+
             {/* On This Day */}
             {onThisDay && onThisDay.length > 0 && (
-              <div className="mt-6 gradient-warm rounded-2xl p-5 shadow-soft animate-fade-in-up"
+              <div className="mt-5 gradient-warm rounded-2xl p-5 shadow-soft animate-fade-in-up"
                 style={{ animationDelay: '150ms' }}>
                 <p className="text-xs font-medium text-muted-foreground mb-2">📅 On This Day</p>
                 <p className="text-sm text-foreground line-clamp-2 italic">
@@ -93,14 +106,14 @@ const Index = () => {
               </div>
             )}
 
-            <div className="mt-6 glass border border-border/50 rounded-2xl p-5 shadow-soft animate-fade-in-up"
+            <div className="mt-5 glass border border-border/50 rounded-2xl p-5 shadow-soft animate-fade-in-up"
               style={{ animationDelay: '200ms' }}>
               <p className="text-sm text-muted-foreground mb-3">How are you feeling?</p>
               <div className="flex gap-3 justify-center">
                 {["😊", "🥰", "😌", "😔", "😤", "🤔"].map((emoji) => (
                   <button
                     key={emoji}
-                    onClick={() => openEntry("mood")}
+                    onClick={() => setEntryType("mood")}
                     className="text-2xl hover:scale-125 active:scale-95 transition-transform duration-200"
                   >
                     {emoji}
@@ -121,34 +134,62 @@ const Index = () => {
                     icon={space.icon}
                     title={space.title}
                     subtitle={space.subtitle}
-                    count={counts?.[space.id] || 0}
+                    count={space.id === "stories" ? 0 : (counts?.[space.id] || 0)}
                     colorClass={space.color}
-                    onClick={() => openEntry(space.id)}
+                    onClick={() => openSpace(space)}
                     delay={400 + i * 80}
                   />
                 ))}
               </div>
             </div>
 
-            <div className="mt-8 gradient-warm rounded-2xl p-6 shadow-soft animate-fade-in-up"
-              style={{ animationDelay: '900ms' }}>
-              <p className="text-xs font-medium text-muted-foreground mb-2">✨ Daily Inspiration</p>
-              <p className="font-display text-lg font-semibold text-foreground italic">
-                "In the garden of your mind, plant flowers of kindness and watch them bloom."
-              </p>
+            {/* Quick links */}
+            <div className="mt-6 grid grid-cols-2 gap-3">
+              <button
+                onClick={() => handleTabChange("self-care")}
+                className="glass border border-border/50 rounded-2xl p-4 flex items-center gap-3 hover:shadow-soft transition-all"
+              >
+                <Heart className="w-5 h-5 text-foreground" />
+                <span className="text-sm font-medium text-foreground">Self Care</span>
+              </button>
+              <button
+                onClick={() => handleTabChange("profile")}
+                className="glass border border-border/50 rounded-2xl p-4 flex items-center gap-3 hover:shadow-soft transition-all"
+              >
+                <User className="w-5 h-5 text-foreground" />
+                <span className="text-sm font-medium text-foreground">You</span>
+              </button>
             </div>
           </>
         )}
 
-        {activeTab === "journal" && <JournalView />}
+        {activeTab === "circle" && <CircleView />}
+        {activeTab === "rewards" && <RewardsView />}
         {activeTab === "gallery" && <GalleryView />}
         {activeTab === "self-care" && <SelfCareView />}
         {activeTab === "profile" && <ProfileView />}
       </div>
 
-      <BottomNav activeTab={activeTab} onTabChange={handleTabChange} onAdd={() => openEntry("thoughts")} />
+      <BottomNav activeTab={activeTab} onTabChange={handleTabChange} onAdd={() => setEntryType("thoughts")} />
       <QuickEntry isOpen={!!entryType} onClose={() => setEntryType(null)} entryType={entryType || "thoughts"} />
+      <StoryCreator isOpen={showStoryCreator} onClose={() => setShowStoryCreator(false)} />
+      {viewingStoryUserId && (
+        <StoryViewer startUserId={viewingStoryUserId} onClose={() => setViewingStoryUserId(null)} />
+      )}
       {showSearch && <SearchView onClose={() => setShowSearch(false)} />}
+      {showJournal && (
+        <div className="fixed inset-0 z-40 bg-background overflow-y-auto">
+          <div className="max-w-lg mx-auto px-5 pt-6 pb-10">
+            <button
+              onClick={() => setShowJournal(false)}
+              className="mb-4 text-sm text-muted-foreground hover:text-foreground"
+            >
+              ← Back
+            </button>
+            <JournalView />
+          </div>
+        </div>
+      )}
     </div>
   );
 };
