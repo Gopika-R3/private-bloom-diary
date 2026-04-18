@@ -38,6 +38,62 @@ export type Database = {
         }
         Relationships: []
       }
+      conversation_members: {
+        Row: {
+          conversation_id: string
+          joined_at: string
+          last_read_at: string
+          user_id: string
+        }
+        Insert: {
+          conversation_id: string
+          joined_at?: string
+          last_read_at?: string
+          user_id: string
+        }
+        Update: {
+          conversation_id?: string
+          joined_at?: string
+          last_read_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conversation_members_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      conversations: {
+        Row: {
+          created_at: string
+          created_by: string
+          id: string
+          is_group: boolean
+          name: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          id?: string
+          is_group?: boolean
+          name?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          id?: string
+          is_group?: boolean
+          name?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       daily_prompts: {
         Row: {
           answered: boolean | null
@@ -62,6 +118,98 @@ export type Database = {
           id?: string
           prompt_text?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      goal_checkins: {
+        Row: {
+          ai_reflection: string | null
+          content: string | null
+          created_at: string
+          goal_id: string
+          id: string
+          media_url: string | null
+          milestone: string | null
+          mood: string | null
+          user_id: string
+          xp_awarded: number
+        }
+        Insert: {
+          ai_reflection?: string | null
+          content?: string | null
+          created_at?: string
+          goal_id: string
+          id?: string
+          media_url?: string | null
+          milestone?: string | null
+          mood?: string | null
+          user_id: string
+          xp_awarded?: number
+        }
+        Update: {
+          ai_reflection?: string | null
+          content?: string | null
+          created_at?: string
+          goal_id?: string
+          id?: string
+          media_url?: string | null
+          milestone?: string | null
+          mood?: string | null
+          user_id?: string
+          xp_awarded?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "goal_checkins_goal_id_fkey"
+            columns: ["goal_id"]
+            isOneToOne: false
+            referencedRelation: "goals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      goals: {
+        Row: {
+          created_at: string
+          current_streak: number
+          frequency: string
+          id: string
+          last_checkin_date: string | null
+          longest_streak: number
+          status: string
+          target_date: string | null
+          title: string
+          updated_at: string
+          user_id: string
+          why: string | null
+        }
+        Insert: {
+          created_at?: string
+          current_streak?: number
+          frequency?: string
+          id?: string
+          last_checkin_date?: string | null
+          longest_streak?: number
+          status?: string
+          target_date?: string | null
+          title: string
+          updated_at?: string
+          user_id: string
+          why?: string | null
+        }
+        Update: {
+          created_at?: string
+          current_streak?: number
+          frequency?: string
+          id?: string
+          last_checkin_date?: string | null
+          longest_streak?: number
+          status?: string
+          target_date?: string | null
+          title?: string
+          updated_at?: string
+          user_id?: string
+          why?: string | null
         }
         Relationships: []
       }
@@ -119,6 +267,44 @@ export type Database = {
         }
         Relationships: []
       }
+      messages: {
+        Row: {
+          content: string | null
+          conversation_id: string
+          created_at: string
+          id: string
+          media_url: string | null
+          reply_to_story_id: string | null
+          sender_id: string
+        }
+        Insert: {
+          content?: string | null
+          conversation_id: string
+          created_at?: string
+          id?: string
+          media_url?: string | null
+          reply_to_story_id?: string | null
+          sender_id: string
+        }
+        Update: {
+          content?: string | null
+          conversation_id?: string
+          created_at?: string
+          id?: string
+          media_url?: string | null
+          reply_to_story_id?: string | null
+          sender_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -127,6 +313,7 @@ export type Database = {
           display_name: string | null
           id: string
           invite_code: string | null
+          is_premium: boolean
           profile_answers: Json | null
           updated_at: string
           user_id: string
@@ -138,6 +325,7 @@ export type Database = {
           display_name?: string | null
           id?: string
           invite_code?: string | null
+          is_premium?: boolean
           profile_answers?: Json | null
           updated_at?: string
           user_id: string
@@ -149,8 +337,33 @@ export type Database = {
           display_name?: string | null
           id?: string
           invite_code?: string | null
+          is_premium?: boolean
           profile_answers?: Json | null
           updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      soul_chats: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          role: string
+          user_id: string
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          id?: string
+          role: string
+          user_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          role?: string
           user_id?: string
         }
         Relationships: []
@@ -187,6 +400,32 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      story_likes: {
+        Row: {
+          created_at: string
+          story_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          story_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          story_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "story_likes_story_id_fkey"
+            columns: ["story_id"]
+            isOneToOne: false
+            referencedRelation: "stories"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       streak_freezes: {
         Row: {
@@ -306,6 +545,10 @@ export type Database = {
         }[]
       }
       generate_invite_code: { Args: never; Returns: string }
+      is_conversation_member: {
+        Args: { _conv_id: string; _user_id: string }
+        Returns: boolean
+      }
     }
     Enums: {
       entry_type:

@@ -1,0 +1,223 @@
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "./useAuth";
+import { useEffect } from "react";
+
+export type Conversation = {
+  id: string;
+  is_group: boolean;
+  name: string | null;
+  created_by: string;
+  updated_at: string;
+  members: { user_id: string; display_name: string | null }[];
+  last_message?: { content: string | null; created_at: string; sender_id: string } | null;
+};
+
+export type Message = {
+  id: string;
+  conversation_id: string;
+  sender_id: string;
+  content: string | null;
+  media_url: string | null;
+  reply_to_story_id: string | null;
+  created_at: string;
+};
+
+export const useConversations = () => {
+  const { user } = useAuth();
+  const qc = useQueryClient();
+
+  // Realtime invalidation on new messages
+  useEffect(() => {
+    if (!user) return;
+    const channel = supabase
+      .channel("messages-realtime")
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, () => {
+        qc.invalidateQueries({ queryKey: ["conversations"] });
+        qc.invalidateQueries({ queryKey: ["messages"] });
+      })
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [user, qc]);
+
+  return useQuery({
+    queryKey: ["conversations", user?.id],
+    queryFn: async () => {
+      if (!user) return [];
+      // 1. Get convs I'm a member of
+      const { data: myMembers, error: e1 } = await supabase
+        .from("conversation_members")
+        .select("conversation_id")
+        .eq("user_id", user.id);
+      if (e1) throw e1;
+      const convIds = (myMembers || []).map((m) => m.conversation_id);
+      if (convIds.length === 0) return [];
+
+      // 2. Conversations
+      const { data: convs, error: e2 } = await supabase
+        .from("conversations")
+        .select("*")
+        .in("id", convIds)
+        .order("updated_at", { ascending: false });
+      if (e2) throw e2;
+
+      // 3. All members
+      const { data: members } = await supabase
+        .from("conversation_members")
+        .select("conversation_id, user_id")
+        .in("conversation_id", convIds);
+
+      const otherIds = Array.from(new Set((members || []).map((m) => m.user_id)));
+      const { data: profs } = await supabase
+        .from("profiles")
+        .select("user_id, display_name")
+        .in("user_id", otherIds);
+      const profMap = new Map((profs || []).map((p) => [p.user_id, p.display_name]));
+
+      // 4. Last message per conversation
+      const { data: lastMsgs } = await supabase
+        .from("messages")
+        .select("conversation_id, content, created_at, sender_id")
+        .in("conversation_id", convIds)
+        .order("created_at", { ascending: false });
+      const lastMap = new Map<string, any>();
+      (lastMsgs || []).forEach((m) => {
+        if (!lastMap.has(m.conversation_id)) lastMap.set(m.conversation_id, m);
+      });
+
+      return (convs || []).map((c) => ({
+        ...c,
+        members: (members || [])
+          .filter((m) => m.conversation_id === c.id)
+          .map((m) => ({ user_id: m.user_id, display_name: profMap.get(m.user_id) || null })),
+        last_message: lastMap.get(c.id) || null,
+      })) as Conversation[];
+    },
+    enabled: !!user,
+  });
+};
+
+export const useMessages = (conversationId: string | null) => {
+  const qc = useQueryClient();
+  useEffect(() => {
+    if (!conversationId) return;
+    const ch = supabase
+      .channel(`msg-${conversationId}`)
+      .on("postgres_changes",
+        { event: "INSERT", schema: "public", table: "messages", filter: `conversation_id=eq.${conversationId}` },
+        () => qc.invalidateQueries({ queryKey: ["messages", conversationId] })
+      )
+      .subscribe();
+    return () => { supabase.removeChannel(ch); };
+  }, [conversationId, qc]);
+
+  return useQuery({
+    queryKey: ["messages", conversationId],
+    queryFn: async () => {
+      if (!conversationId) return [];
+      const { data, error } = await supabase
+        .from("messages")
+        .select("*")
+        .eq("conversation_id", conversationId)
+        .order("created_at", { ascending: true })
+        .limit(500);
+      if (error) throw error;
+      return (data as Message[]) || [];
+    },
+    enabled: !!conversationId,
+  });
+};
+
+export const useSendMessage = () => {
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { conversation_id: string; content: string; reply_to_story_id?: string }) => {
+      if (!user) throw new Error("Not signed in");
+      const { error } = await supabase.from("messages").insert({
+        conversation_id: input.conversation_id,
+        sender_id: user.id,
+        content: input.content,
+        reply_to_story_id: input.reply_to_story_id,
+      });
+      if (error) throw error;
+      // Bump conversation updated_at
+      await supabase.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", input.conversation_id);
+    },
+    onSuccess: (_d, vars) => {
+      qc.invalidateQueries({ queryKey: ["messages", vars.conversation_id] });
+      qc.invalidateQueries({ queryKey: ["conversations"] });
+    },
+  });
+};
+
+// Find or create a 1-on-1 conversation with a friend
+export const useOpenDM = () => {
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (otherUserId: string): Promise<string> => {
+      if (!user) throw new Error("Not signed in");
+
+      // Find existing 1-on-1 convs where I am a member, then check if other is also a member
+      const { data: myConvs } = await supabase
+        .from("conversation_members")
+        .select("conversation_id")
+        .eq("user_id", user.id);
+      const myIds = (myConvs || []).map((c) => c.conversation_id);
+      if (myIds.length > 0) {
+        const { data: theirs } = await supabase
+          .from("conversation_members")
+          .select("conversation_id")
+          .eq("user_id", otherUserId)
+          .in("conversation_id", myIds);
+        const shared = (theirs || []).map((t) => t.conversation_id);
+        if (shared.length > 0) {
+          // Make sure it's a 1-on-1 (not group)
+          const { data: convs } = await supabase
+            .from("conversations")
+            .select("id, is_group")
+            .in("id", shared);
+          const dm = (convs || []).find((c) => !c.is_group);
+          if (dm) return dm.id;
+        }
+      }
+
+      // Create new
+      const { data: conv, error: e1 } = await supabase
+        .from("conversations")
+        .insert({ is_group: false, created_by: user.id })
+        .select()
+        .single();
+      if (e1) throw e1;
+      const { error: e2 } = await supabase.from("conversation_members").insert([
+        { conversation_id: conv.id, user_id: user.id },
+        { conversation_id: conv.id, user_id: otherUserId },
+      ]);
+      if (e2) throw e2;
+      return conv.id;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["conversations"] }),
+  });
+};
+
+export const useCreateGroup = () => {
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { name: string; memberIds: string[] }): Promise<string> => {
+      if (!user) throw new Error("Not signed in");
+      const { data: conv, error: e1 } = await supabase
+        .from("conversations")
+        .insert({ is_group: true, name: input.name, created_by: user.id })
+        .select()
+        .single();
+      if (e1) throw e1;
+      const rows = [{ conversation_id: conv.id, user_id: user.id }, ...input.memberIds.map((id) => ({ conversation_id: conv.id, user_id: id }))];
+      const { error: e2 } = await supabase.from("conversation_members").insert(rows);
+      if (e2) throw e2;
+      return conv.id;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["conversations"] }),
+  });
+};
