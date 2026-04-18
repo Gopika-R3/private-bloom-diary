@@ -96,7 +96,7 @@ const GoalsView = () => {
                 {g.why && <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{g.why}</p>}
                 <div className="flex items-center gap-3 mt-2 text-xs">
                   <span className="flex items-center gap-1 text-foreground">
-                    <Flame className="w-3.5 h-3.5 text-orange-500" />
+                    <Flame className="w-3.5 h-3.5 text-primary" />
                     {g.current_streak} day{g.current_streak === 1 ? "" : "s"}
                   </span>
                   {g.longest_streak > 0 && (
@@ -153,7 +153,7 @@ const GoalDetail = ({ goal, onClose }: { goal: Goal; onClose: () => void }) => {
           {goal.why && <p className="text-sm text-muted-foreground mt-1 italic">"{goal.why}"</p>}
           <div className="mt-3 flex items-center gap-4 text-sm">
             <span className="flex items-center gap-1.5 font-medium text-foreground">
-              <Flame className="w-4 h-4 text-orange-500" /> {goal.current_streak} day streak
+              <Flame className="w-4 h-4 text-primary" /> {goal.current_streak} day streak
             </span>
             {goal.longest_streak > 0 && (
               <span className="text-xs text-muted-foreground">best: {goal.longest_streak}</span>

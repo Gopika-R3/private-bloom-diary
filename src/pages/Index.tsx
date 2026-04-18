@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BookOpen, Lightbulb, Palette, Quote, Sun, CloudRain, Feather, Search, Heart, User, Sparkles } from "lucide-react";
+import { BookOpen, Lightbulb, Palette, Quote, Sun, CloudRain, Feather, Search, Heart, User, Sparkles, Users, Trophy, Image as ImageIcon, X } from "lucide-react";
 import heroBg from "@/assets/hero-bg.jpg";
 import Greeting from "@/components/Greeting";
 import SpaceCard from "@/components/SpaceCard";
@@ -16,6 +16,9 @@ import DailyQuote from "@/components/DailyQuote";
 import StoryRing from "@/components/StoryRing";
 import StoryCreator from "@/components/StoryCreator";
 import StoryViewer from "@/components/StoryViewer";
+import SoulChatView from "@/components/SoulChatView";
+import GoalsView from "@/components/GoalsView";
+import MessagesView from "@/components/MessagesView";
 import { useEntryCounts, useOnThisDay } from "@/hooks/useEntries";
 
 const spaces = [
@@ -36,17 +39,14 @@ const Index = () => {
   const [showStoryCreator, setShowStoryCreator] = useState(false);
   const [viewingStoryUserId, setViewingStoryUserId] = useState<string | null>(null);
   const [showJournal, setShowJournal] = useState(false);
+  const [moreView, setMoreView] = useState<null | "circle" | "rewards" | "gallery" | "self-care" | "profile">(null);
   const { data: counts } = useEntryCounts();
   const { data: onThisDay } = useOnThisDay();
 
   const openSpace = (space: typeof spaces[number]) => {
-    if (space.id === "stories") {
-      setShowStoryCreator(true);
-    } else if (space.isView) {
-      setShowJournal(true);
-    } else {
-      setEntryType(space.id);
-    }
+    if (space.id === "stories") setShowStoryCreator(true);
+    else if (space.isView) setShowJournal(true);
+    else setEntryType(space.id);
   };
 
   const handleTabChange = (tab: string) => {
@@ -144,30 +144,49 @@ const Index = () => {
             </div>
 
             {/* Quick links */}
-            <div className="mt-6 grid grid-cols-2 gap-3">
+            <div className="mt-6 grid grid-cols-3 gap-2">
               <button
-                onClick={() => handleTabChange("self-care")}
-                className="glass border border-border/50 rounded-2xl p-4 flex items-center gap-3 hover:shadow-soft transition-all"
+                onClick={() => setMoreView("circle")}
+                className="glass border border-border/50 rounded-2xl p-3 flex flex-col items-center gap-1 hover:shadow-soft transition-all"
               >
-                <Heart className="w-5 h-5 text-foreground" />
-                <span className="text-sm font-medium text-foreground">Self Care</span>
+                <Users className="w-4 h-4 text-foreground" />
+                <span className="text-[11px] font-medium text-foreground">Circle</span>
               </button>
               <button
-                onClick={() => handleTabChange("profile")}
-                className="glass border border-border/50 rounded-2xl p-4 flex items-center gap-3 hover:shadow-soft transition-all"
+                onClick={() => setMoreView("rewards")}
+                className="glass border border-border/50 rounded-2xl p-3 flex flex-col items-center gap-1 hover:shadow-soft transition-all"
               >
-                <User className="w-5 h-5 text-foreground" />
-                <span className="text-sm font-medium text-foreground">You</span>
+                <Trophy className="w-4 h-4 text-foreground" />
+                <span className="text-[11px] font-medium text-foreground">Rewards</span>
+              </button>
+              <button
+                onClick={() => setMoreView("gallery")}
+                className="glass border border-border/50 rounded-2xl p-3 flex flex-col items-center gap-1 hover:shadow-soft transition-all"
+              >
+                <ImageIcon className="w-4 h-4 text-foreground" />
+                <span className="text-[11px] font-medium text-foreground">Gallery</span>
+              </button>
+              <button
+                onClick={() => setMoreView("self-care")}
+                className="glass border border-border/50 rounded-2xl p-3 flex flex-col items-center gap-1 hover:shadow-soft transition-all"
+              >
+                <Heart className="w-4 h-4 text-foreground" />
+                <span className="text-[11px] font-medium text-foreground">Self Care</span>
+              </button>
+              <button
+                onClick={() => setMoreView("profile")}
+                className="glass border border-border/50 rounded-2xl p-3 flex flex-col items-center gap-1 hover:shadow-soft transition-all col-span-2"
+              >
+                <User className="w-4 h-4 text-foreground" />
+                <span className="text-[11px] font-medium text-foreground">You</span>
               </button>
             </div>
           </>
         )}
 
-        {activeTab === "circle" && <CircleView />}
-        {activeTab === "rewards" && <RewardsView />}
-        {activeTab === "gallery" && <GalleryView />}
-        {activeTab === "self-care" && <SelfCareView />}
-        {activeTab === "profile" && <ProfileView />}
+        {activeTab === "soul" && <SoulChatView />}
+        {activeTab === "goals" && <GoalsView />}
+        {activeTab === "messages" && <MessagesView />}
       </div>
 
       <BottomNav activeTab={activeTab} onTabChange={handleTabChange} onAdd={() => setEntryType("thoughts")} />
@@ -187,6 +206,23 @@ const Index = () => {
               ← Back
             </button>
             <JournalView />
+          </div>
+        </div>
+      )}
+      {moreView && (
+        <div className="fixed inset-0 z-40 bg-background overflow-y-auto">
+          <div className="max-w-lg mx-auto px-5 pt-6 pb-28">
+            <button
+              onClick={() => setMoreView(null)}
+              className="mb-4 flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+            >
+              <X className="w-4 h-4" /> Close
+            </button>
+            {moreView === "circle" && <CircleView />}
+            {moreView === "rewards" && <RewardsView />}
+            {moreView === "gallery" && <GalleryView />}
+            {moreView === "self-care" && <SelfCareView />}
+            {moreView === "profile" && <ProfileView />}
           </div>
         </div>
       )}
