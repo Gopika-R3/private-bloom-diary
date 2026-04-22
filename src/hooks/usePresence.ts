@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useId } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "./useAuth";
@@ -43,11 +43,12 @@ export const usePresenceFor = (userIds: string[]) => {
   const { user } = useAuth();
   const qc = useQueryClient();
   const key = userIds.slice().sort().join(",");
+  const instanceId = useId();
 
   useEffect(() => {
     if (!user) return;
     const channel = supabase
-      .channel("presence-watch")
+      .channel(`presence-watch-${instanceId}`)
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "user_presence" },
@@ -57,7 +58,7 @@ export const usePresenceFor = (userIds: string[]) => {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [user, qc]);
+  }, [user, qc, instanceId]);
 
   return useQuery({
     queryKey: ["presence", key],
