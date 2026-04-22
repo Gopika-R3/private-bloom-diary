@@ -183,19 +183,18 @@ export const useOpenDM = () => {
         }
       }
 
-      // Create new
-      const { data: conv, error: e1 } = await supabase
+      // Create new — generate id client-side so we don't need SELECT-after-INSERT
+      const newId = crypto.randomUUID();
+      const { error: e1 } = await supabase
         .from("conversations")
-        .insert({ is_group: false, created_by: user.id })
-        .select()
-        .single();
+        .insert({ id: newId, is_group: false, created_by: user.id });
       if (e1) throw e1;
-      const { error: e2 } = await supabase.from("conversation_members").insert([
-        { conversation_id: conv.id, user_id: user.id },
-        { conversation_id: conv.id, user_id: otherUserId },
-      ]);
-      if (e2) throw e2;
-      return conv.id;
+      // Add self first (RLS allows self-add), then the friend (allowed because creator is me)
+      const { error: e2a } = await supabase.from("conversation_members").insert({ conversation_id: newId, user_id: user.id });
+      if (e2a) throw e2a;
+      const { error: e2b } = await supabase.from("conversation_members").insert({ conversation_id: newId, user_id: otherUserId });
+      if (e2b) throw e2b;
+      return newId;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["conversations"] }),
   });
