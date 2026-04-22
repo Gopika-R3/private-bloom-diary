@@ -1,37 +1,45 @@
 import { useState } from "react";
-import { BookOpen, Trash2, Star, Lock, Plus } from "lucide-react";
+import { BookOpen, Trash2, Star, Mail, Plus, FolderOpen, ChevronLeft } from "lucide-react";
 import { useEntries, useDeleteEntry, useToggleFavorite } from "@/hooks/useEntries";
-import { formatDistanceToNow, format } from "date-fns";
+import { useFolders, useDeleteFolder } from "@/hooks/useFolders";
+import { formatDistanceToNow } from "date-fns";
 import { decodeJournalTags, getTheme, getTemplate } from "@/lib/journalThemes";
 import JournalComposer from "./JournalComposer";
+import { toast } from "sonner";
 
 const JournalView = () => {
-  const [filter, setFilter] = useState<"all" | "journal" | "posts" | "capsules" | "favorites">("all");
-  const [composerOpen, setComposerOpen] = useState<null | "journal" | "memory_capsule">(null);
+  const [filter, setFilter] = useState<"all" | "favorites" | "letters">("all");
+  const [composerOpen, setComposerOpen] = useState<null | "journal" | "letter">(null);
+  const [openFolderId, setOpenFolderId] = useState<string | null>(null);
 
   const { data: entries, isLoading } = useEntries();
+  const { data: folders } = useFolders();
   const deleteEntry = useDeleteEntry();
   const toggleFavorite = useToggleFavorite();
+  const deleteFolder = useDeleteFolder();
 
-  const now = Date.now();
-
-  const visible = (entries || []).filter((e) => {
-    const isCapsule = e.entry_type === "dreams" || (e.tags || []).includes("capsule");
-    const isPost = e.entry_type === "posts";
-    const isJournal = !isPost && !isCapsule;
-
-    if (filter === "favorites") return e.is_favorite;
-    if (filter === "journal") return isJournal;
-    if (filter === "posts") return isPost;
-    if (filter === "capsules") return isCapsule;
-    return true;
+  // Count entries per folder
+  const folderCounts: Record<string, number> = {};
+  (entries || []).forEach((e) => {
+    if (e.folder_id) folderCounts[e.folder_id] = (folderCounts[e.folder_id] || 0) + 1;
   });
+
+  const openFolder = openFolderId ? folders?.find((f) => f.id === openFolderId) : null;
+  const folderEntries = openFolderId
+    ? (entries || []).filter((e) => e.folder_id === openFolderId)
+    : [];
+
+  const visible = openFolderId
+    ? folderEntries
+    : (entries || []).filter((e) => {
+        if (filter === "favorites") return e.is_favorite;
+        if (filter === "letters") return (e.tags || []).includes("letter");
+        return true;
+      });
 
   const filters = [
     { key: "all", label: "All" },
-    { key: "journal", label: "📔 Journal" },
-    { key: "posts", label: "📸 Posts" },
-    { key: "capsules", label: "🔒 Capsules" },
+    { key: "letters", label: "💌 Letters" },
     { key: "favorites", label: "⭐ Favorites" },
   ] as const;
 
@@ -39,16 +47,20 @@ const JournalView = () => {
     <div className="space-y-5 animate-fade-in-up">
       <div className="flex items-end justify-between">
         <div>
-          <h2 className="font-display text-2xl font-bold text-foreground">Journal</h2>
-          <p className="text-muted-foreground text-sm">Your beautiful timeline</p>
+          <h2 className="font-display text-2xl font-bold text-foreground">
+            {openFolder ? `${openFolder.emoji || "📁"} ${openFolder.name}` : "Journal"}
+          </h2>
+          <p className="text-muted-foreground text-sm">
+            {openFolder ? `${folderEntries.length} ${folderEntries.length === 1 ? "entry" : "entries"}` : "Your beautiful timeline"}
+          </p>
         </div>
         <div className="flex gap-2">
           <button
-            onClick={() => setComposerOpen("memory_capsule")}
+            onClick={() => setComposerOpen("letter")}
             className="px-3 py-2 rounded-full glass border border-border/50 text-xs font-medium text-foreground flex items-center gap-1 hover:shadow-soft"
-            title="Memory capsule"
+            title="Write a letter"
           >
-            <Lock className="w-3.5 h-3.5" /> Capsule
+            <Mail className="w-3.5 h-3.5" /> Letter
           </button>
           <button
             onClick={() => setComposerOpen("journal")}
@@ -59,21 +71,70 @@ const JournalView = () => {
         </div>
       </div>
 
-      <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
-        {filters.map((f) => (
-          <button
-            key={f.key}
-            onClick={() => setFilter(f.key)}
-            className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all ${
-              filter === f.key
-                ? "gradient-sunset text-primary-foreground shadow-soft"
-                : "glass border border-border/50 text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            {f.label}
-          </button>
-        ))}
-      </div>
+      {openFolder ? (
+        <button
+          onClick={() => setOpenFolderId(null)}
+          className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+        >
+          <ChevronLeft className="w-3.5 h-3.5" /> All folders
+        </button>
+      ) : (
+        <>
+          {/* Folders strip */}
+          {folders && folders.length > 0 && (
+            <div className="space-y-2">
+              <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Folders</p>
+              <div className="grid grid-cols-2 gap-2">
+                {folders.map((f) => (
+                  <button
+                    key={f.id}
+                    onClick={() => setOpenFolderId(f.id)}
+                    className="group relative glass border border-border/50 rounded-2xl p-3 flex items-center gap-2 hover:shadow-soft hover:border-primary/30 transition-all text-left"
+                  >
+                    <span className="text-2xl">{f.emoji || "📁"}</span>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-display font-semibold text-foreground text-sm truncate">{f.name}</p>
+                      <p className="text-[10px] text-muted-foreground">
+                        {folderCounts[f.id] || 0} entries
+                      </p>
+                    </div>
+                    {!f.is_auto && (
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (confirm(`Delete folder "${f.name}"? Entries will not be deleted.`)) {
+                            deleteFolder.mutate(f.id);
+                            toast.success("Folder removed");
+                          }
+                        }}
+                        className="opacity-0 group-hover:opacity-100 p-1 rounded-lg hover:bg-destructive/10"
+                      >
+                        <Trash2 className="w-3 h-3 text-muted-foreground" />
+                      </button>
+                    )}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
+            {filters.map((f) => (
+              <button
+                key={f.key}
+                onClick={() => setFilter(f.key)}
+                className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all ${
+                  filter === f.key
+                    ? "gradient-sunset text-primary-foreground shadow-soft"
+                    : "glass border border-border/50 text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
 
       {isLoading ? (
         <div className="space-y-3">
@@ -87,8 +148,7 @@ const JournalView = () => {
             const decoded = decodeJournalTags(entry.tags);
             const theme = getTheme(decoded.themeId);
             const template = getTemplate(decoded.templateId);
-            const isCapsule = entry.entry_type === "dreams" || decoded.extra.includes("capsule");
-            const locked = isCapsule && entry.unlock_at && new Date(entry.unlock_at).getTime() > now;
+            const isLetter = decoded.extra.includes("letter");
 
             return (
               <div
@@ -96,7 +156,7 @@ const JournalView = () => {
                 className="rounded-2xl overflow-hidden shadow-soft hover:shadow-glow transition-all duration-300 group animate-fade-in-up border border-border/50"
                 style={{ animationDelay: `${i * 60}ms` }}
               >
-                {entry.media_url && !locked && (
+                {entry.media_url && (
                   <div className="relative">
                     {entry.media_type === "video" ? (
                       <video src={entry.media_url} className="w-full h-40 object-cover" />
@@ -113,11 +173,11 @@ const JournalView = () => {
                         <span>{theme.emoji}</span>
                         <span>·</span>
                         <span>{template.emoji} {template.name}</span>
-                        {isCapsule && (
+                        {isLetter && (
                           <>
                             <span>·</span>
-                            <Lock className="w-3 h-3" />
-                            {entry.unlock_at && <span>{format(new Date(entry.unlock_at), "MMM d, yyyy")}</span>}
+                            <Mail className="w-3 h-3" />
+                            <span>Letter</span>
                           </>
                         )}
                       </div>
@@ -126,15 +186,9 @@ const JournalView = () => {
                           {entry.title}
                         </h3>
                       )}
-                      {locked ? (
-                        <p className={`text-sm italic ${theme.textClass} opacity-70`}>
-                          🔒 Sealed — opens {format(new Date(entry.unlock_at!), "MMMM d, yyyy")}
-                        </p>
-                      ) : (
-                        <p className={`text-sm ${theme.fontClass} ${theme.textClass} leading-relaxed whitespace-pre-wrap line-clamp-6`}>
-                          {entry.content}
-                        </p>
-                      )}
+                      <p className={`text-sm ${theme.fontClass} ${theme.textClass} leading-relaxed whitespace-pre-wrap line-clamp-6`}>
+                        {entry.content}
+                      </p>
                       <div className="flex items-center gap-2 mt-3 flex-wrap">
                         <span className={`text-[10px] ${theme.textClass} opacity-60`}>
                           {formatDistanceToNow(new Date(entry.created_at), { addSuffix: true })}
@@ -165,9 +219,15 @@ const JournalView = () => {
           })}
         </div>
       ) : (
-        <div className="text-center py-12">
-          <BookOpen className="w-10 h-10 text-muted-foreground/30 mx-auto mb-3" />
-          <p className="text-muted-foreground font-display text-lg">Your journal is waiting</p>
+        <div className="text-center py-12 glass border border-border/50 rounded-2xl">
+          {openFolder ? (
+            <FolderOpen className="w-10 h-10 text-muted-foreground/30 mx-auto mb-3" />
+          ) : (
+            <BookOpen className="w-10 h-10 text-muted-foreground/30 mx-auto mb-3" />
+          )}
+          <p className="text-muted-foreground font-display text-lg">
+            {openFolder ? "This folder is empty" : "Your journal is waiting"}
+          </p>
           <p className="text-sm text-muted-foreground mt-1">Tap "Write" to start ✨</p>
         </div>
       )}
@@ -175,7 +235,7 @@ const JournalView = () => {
       <JournalComposer
         isOpen={composerOpen !== null}
         onClose={() => setComposerOpen(null)}
-        variant={composerOpen === "memory_capsule" ? "memory_capsule" : "journal"}
+        variant={composerOpen === "letter" ? "letter" : "journal"}
       />
     </div>
   );

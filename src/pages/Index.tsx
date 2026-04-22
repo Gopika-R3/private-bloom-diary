@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BookOpen, Search, Heart, User, Users, Trophy, Image as ImageIcon, X, Lock, Plus } from "lucide-react";
+import { BookOpen, Search, Heart, User, Users, Trophy, Image as ImageIcon, X, Mail } from "lucide-react";
 import heroBg from "@/assets/hero-bg.jpg";
 import Greeting from "@/components/Greeting";
 import BottomNav from "@/components/BottomNav";
@@ -16,13 +16,17 @@ import MessagesView from "@/components/MessagesView";
 import JournalComposer from "@/components/JournalComposer";
 import DailyQuests from "@/components/DailyQuests";
 import { useOnThisDay } from "@/hooks/useEntries";
+import { usePresenceHeartbeat } from "@/hooks/usePresence";
+import { useCircleMessageNotifier } from "@/hooks/useMessaging";
 
 const Index = () => {
   const [activeTab, setActiveTab] = useState("home");
   const [showSearch, setShowSearch] = useState(false);
-  const [composer, setComposer] = useState<null | "journal" | "memory_capsule">(null);
+  const [composer, setComposer] = useState<null | "journal" | "letter">(null);
   const [moreView, setMoreView] = useState<null | "circle" | "rewards" | "gallery" | "self-care" | "profile">(null);
   const { data: onThisDay } = useOnThisDay();
+  usePresenceHeartbeat();
+  useCircleMessageNotifier({ activeConversationId: activeTab === "messages" ? "any" : null });
 
   const handleTabChange = (tab: string) => {
     setActiveTab(tab);
@@ -100,13 +104,13 @@ const Index = () => {
                   </div>
                 </button>
                 <button
-                  onClick={() => setComposer("memory_capsule")}
+                  onClick={() => setComposer("letter")}
                   className="aspect-square rounded-2xl bg-lavender p-4 flex flex-col items-start justify-between shadow-soft hover:scale-[1.03] active:scale-95 transition-all"
                 >
-                  <Lock className="w-5 h-5 text-foreground" />
+                  <Mail className="w-5 h-5 text-foreground" />
                   <div>
-                    <p className="font-display font-semibold text-foreground text-sm">Capsules</p>
-                    <p className="text-[10px] text-muted-foreground">Time-locked</p>
+                    <p className="font-display font-semibold text-foreground text-sm">Letters</p>
+                    <p className="text-[10px] text-muted-foreground">To future / past you</p>
                   </div>
                 </button>
               </div>
@@ -156,7 +160,7 @@ const Index = () => {
       <JournalComposer
         isOpen={composer !== null}
         onClose={() => setComposer(null)}
-        variant={composer === "memory_capsule" ? "memory_capsule" : "journal"}
+        variant={composer === "letter" ? "letter" : "journal"}
       />
 
       {showSearch && <SearchView onClose={() => setShowSearch(false)} />}

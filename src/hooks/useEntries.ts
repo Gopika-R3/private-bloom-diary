@@ -143,6 +143,7 @@ export const useCreateEntry = () => {
       mediaType,
       tags,
       unlockAt,
+      folderId,
     }: {
       entryType: EntryType;
       content: string;
@@ -153,6 +154,7 @@ export const useCreateEntry = () => {
       mediaType?: string;
       tags?: string[];
       unlockAt?: string;
+      folderId?: string;
     }) => {
       if (!user) throw new Error("Not authenticated");
 
@@ -169,6 +171,7 @@ export const useCreateEntry = () => {
           media_type: mediaType || null,
           tags: tags || null,
           unlock_at: unlockAt ? new Date(unlockAt).toISOString() : null,
+          folder_id: folderId || null,
         })
         .select()
         .single();
@@ -183,6 +186,7 @@ export const useCreateEntry = () => {
       queryClient.invalidateQueries({ queryKey: ["streak"] });
       queryClient.invalidateQueries({ queryKey: ["mood-stats"] });
       queryClient.invalidateQueries({ queryKey: ["favorite-entries"] });
+      queryClient.invalidateQueries({ queryKey: ["folder-entries"] });
     },
   });
 };
