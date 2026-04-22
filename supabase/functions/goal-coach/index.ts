@@ -74,21 +74,25 @@ Deno.serve(async (req) => {
       last_checkin_date: today,
     }).eq("id", goal_id);
 
-    // Award XP
-    await supabase.from("user_xp").upsert({
-      user_id: user.id,
-      xp: totalXp, gems, week_xp: totalXp,
-    }, { onConflict: "user_id", ignoreDuplicates: false });
-    // The trigger on entries handles xp incrementally; for goals do an explicit increment via rpc-like update:
-    await supabase.rpc("noop_if_missing").catch(() => {});
-    // Fallback: read then add
-    const { data: cur } = await supabase.from("user_xp").select("xp, gems, week_xp").eq("user_id", user.id).maybeSingle();
+    // Award XP — ensure row exists, then increment
+    const { data: cur } = await supabase
+      .from("user_xp")
+      .select("xp, gems, week_xp")
+      .eq("user_id", user.id)
+      .maybeSingle();
     if (cur) {
       await supabase.from("user_xp").update({
         xp: (cur.xp || 0) + totalXp,
         gems: (cur.gems || 0) + gems,
         week_xp: (cur.week_xp || 0) + totalXp,
       }).eq("user_id", user.id);
+    } else {
+      await supabase.from("user_xp").insert({
+        user_id: user.id,
+        xp: totalXp,
+        gems,
+        week_xp: totalXp,
+      });
     }
 
     return new Response(JSON.stringify({ reflection, xp: totalXp, gems, streak: newStreak, milestone }), {
