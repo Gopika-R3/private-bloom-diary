@@ -71,7 +71,6 @@ export const QUEST_CATALOG: QuestDef[] = [
   { key: "write_entry",    emoji: "✍️", title: "Write a journal entry", target: 1, xp: 15, gems: 2 },
   { key: "post_photo",     emoji: "📸", title: "Share a photo",         target: 1, xp: 10, gems: 1 },
   { key: "goal_checkin",   emoji: "🎯", title: "Check in to a goal",    target: 1, xp: 15, gems: 2 },
-  { key: "message_friend", emoji: "💬", title: "Message a friend",      target: 1, xp: 10, gems: 1 },
 ];
 
 // Pick 3 quests for the given date (deterministic per user+date)
