@@ -74,6 +74,7 @@ export type Database = {
           id: string
           is_group: boolean
           name: string | null
+          theme: string
           updated_at: string
         }
         Insert: {
@@ -82,6 +83,7 @@ export type Database = {
           id?: string
           is_group?: boolean
           name?: string | null
+          theme?: string
           updated_at?: string
         }
         Update: {
@@ -90,6 +92,7 @@ export type Database = {
           id?: string
           is_group?: boolean
           name?: string | null
+          theme?: string
           updated_at?: string
         }
         Relationships: []
@@ -255,6 +258,7 @@ export type Database = {
           content: string
           created_at: string
           entry_type: Database["public"]["Enums"]["entry_type"]
+          folder_id: string | null
           id: string
           is_favorite: boolean
           is_shared: boolean
@@ -272,6 +276,7 @@ export type Database = {
           content: string
           created_at?: string
           entry_type: Database["public"]["Enums"]["entry_type"]
+          folder_id?: string | null
           id?: string
           is_favorite?: boolean
           is_shared?: boolean
@@ -289,6 +294,7 @@ export type Database = {
           content?: string
           created_at?: string
           entry_type?: Database["public"]["Enums"]["entry_type"]
+          folder_id?: string | null
           id?: string
           is_favorite?: boolean
           is_shared?: boolean
@@ -298,6 +304,47 @@ export type Database = {
           tags?: string[] | null
           title?: string | null
           unlock_at?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "journal_entries_folder_id_fkey"
+            columns: ["folder_id"]
+            isOneToOne: false
+            referencedRelation: "journal_folders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      journal_folders: {
+        Row: {
+          created_at: string
+          emoji: string | null
+          id: string
+          is_auto: boolean
+          name: string
+          template_key: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          emoji?: string | null
+          id?: string
+          is_auto?: boolean
+          name: string
+          template_key?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          emoji?: string | null
+          id?: string
+          is_auto?: boolean
+          name?: string
+          template_key?: string | null
           updated_at?: string
           user_id?: string
         }
@@ -508,6 +555,27 @@ export type Database = {
         }
         Relationships: []
       }
+      user_presence: {
+        Row: {
+          is_online: boolean
+          last_seen_at: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          is_online?: boolean
+          last_seen_at?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          is_online?: boolean
+          last_seen_at?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_rewards: {
         Row: {
           created_at: string | null
@@ -638,6 +706,7 @@ export type Database = {
         Args: { _conv_id: string; _user_id: string }
         Returns: boolean
       }
+      set_presence: { Args: { _online: boolean }; Returns: undefined }
     }
     Enums: {
       app_role: "admin" | "moderator" | "user"
