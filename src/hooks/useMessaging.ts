@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "./useAuth";
 import { useEffect } from "react";
+import { toast } from "sonner";
 
 export type Conversation = {
   id: string;
@@ -9,6 +10,7 @@ export type Conversation = {
   name: string | null;
   created_by: string;
   updated_at: string;
+  theme?: string;
   members: { user_id: string; display_name: string | null }[];
   last_message?: { content: string | null; created_at: string; sender_id: string } | null;
 };
@@ -149,6 +151,82 @@ export const useSendMessage = () => {
       qc.invalidateQueries({ queryKey: ["conversations"] });
     },
   });
+};
+
+export const useUpdateConversationTheme = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { conversation_id: string; theme: string }) => {
+      const { error } = await supabase
+        .from("conversations")
+        .update({ theme: input.theme })
+        .eq("id", input.conversation_id);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["conversations"] }),
+  });
+};
+
+/**
+ * Global notifier — toasts when a message arrives in any conversation
+ * the current user is a member of (and they didn't send it themselves).
+ * Mount once near the app root.
+ */
+export const useCircleMessageNotifier = (opts?: { activeConversationId?: string | null }) => {
+  const { user } = useAuth();
+  const qc = useQueryClient();
+
+  useEffect(() => {
+    if (!user) return;
+    let convIds: Set<string> = new Set();
+
+    const refreshConvIds = async () => {
+      const { data } = await supabase
+        .from("conversation_members")
+        .select("conversation_id")
+        .eq("user_id", user.id);
+      convIds = new Set((data || []).map((r) => r.conversation_id));
+    };
+    refreshConvIds();
+
+    const channel = supabase
+      .channel("global-msg-notifier")
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "messages" },
+        async (payload) => {
+          const m = payload.new as any;
+          if (!m || m.sender_id === user.id) return;
+          if (!convIds.has(m.conversation_id)) {
+            await refreshConvIds();
+            if (!convIds.has(m.conversation_id)) return;
+          }
+          if (opts?.activeConversationId === m.conversation_id) return;
+
+          // Resolve sender display name
+          const { data: prof } = await supabase
+            .from("profiles")
+            .select("display_name")
+            .eq("user_id", m.sender_id)
+            .maybeSingle();
+          const name = prof?.display_name || "Someone";
+          const preview = (m.content || "sent a message").toString().slice(0, 80);
+          toast(`${name} 💬`, { description: preview });
+          qc.invalidateQueries({ queryKey: ["conversations"] });
+        }
+      )
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "conversation_members", filter: `user_id=eq.${user.id}` },
+        () => refreshConvIds()
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, opts?.activeConversationId]);
 };
 
 // Find or create a 1-on-1 conversation with a friend

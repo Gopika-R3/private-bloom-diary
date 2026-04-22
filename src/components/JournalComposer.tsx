@@ -1,8 +1,10 @@
 import { useState, useRef } from "react";
-import { X, Send, Loader2, ImagePlus, Share2, Check, ChevronLeft, Lock } from "lucide-react";
+import { X, Send, Loader2, ImagePlus, Share2, ChevronLeft, Mail } from "lucide-react";
 import { JOURNAL_THEMES, JOURNAL_TEMPLATES, getTheme, getTemplate, encodeJournalTags } from "@/lib/journalThemes";
 import { useCreateEntry } from "@/hooks/useEntries";
 import { useMediaUpload } from "@/hooks/useMediaUpload";
+import { ensureTemplateFolder } from "@/hooks/useFolders";
+import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { z } from "zod";
 
@@ -11,8 +13,8 @@ interface Props {
   onClose: () => void;
   initialTheme?: string;
   initialTemplate?: string;
-  // "memory_capsule" inserts as dreams type with unlock_at; default journal as thoughts (kept for back-compat)
-  variant?: "journal" | "memory_capsule";
+  // "letter" forces the letter template + dreamy paper; default journal otherwise
+  variant?: "journal" | "letter";
 }
 
 const contentSchema = z
@@ -29,15 +31,15 @@ const JournalComposer = ({
   initialTemplate,
   variant = "journal",
 }: Props) => {
+  const isLetter = variant === "letter";
   const [step, setStep] = useState<"theme" | "template" | "write">(
-    initialTheme && initialTemplate ? "write" : "theme"
+    isLetter ? "theme" : initialTheme && initialTemplate ? "write" : "theme"
   );
-  const [themeId, setThemeId] = useState(initialTheme || "kraft");
-  const [templateId, setTemplateId] = useState(initialTemplate || "blank");
+  const [themeId, setThemeId] = useState(initialTheme || (isLetter ? "sakura" : "kraft"));
+  const [templateId, setTemplateId] = useState(initialTemplate || (isLetter ? "letter" : "blank"));
   const [title, setTitle] = useState("");
   const [text, setText] = useState("");
   const [isShared, setIsShared] = useState(false);
-  const [unlockAt, setUnlockAt] = useState<string>("");
   const [mediaFile, setMediaFile] = useState<File | null>(null);
   const [mediaPreview, setMediaPreview] = useState<string | null>(null);
   const [mediaType, setMediaType] = useState<string | null>(null);
@@ -45,6 +47,7 @@ const JournalComposer = ({
 
   const createEntry = useCreateEntry();
   const { uploadMedia, uploading, progress } = useMediaUpload();
+  const { user } = useAuth();
 
   const theme = getTheme(themeId);
   const template = getTemplate(templateId);
@@ -68,13 +71,12 @@ const JournalComposer = ({
   };
 
   const reset = () => {
-    setStep("theme");
-    setThemeId("kraft");
-    setTemplateId("blank");
+    setStep(isLetter ? "theme" : "theme");
+    setThemeId(isLetter ? "sakura" : "kraft");
+    setTemplateId(isLetter ? "letter" : "blank");
     setTitle("");
     setText("");
     setIsShared(false);
-    setUnlockAt("");
     setMediaFile(null);
     setMediaPreview(null);
     setMediaType(null);
@@ -92,11 +94,6 @@ const JournalComposer = ({
       toast.error("Title too long");
       return;
     }
-    if (variant === "memory_capsule" && !unlockAt) {
-      toast.error("Pick an unlock date for your capsule");
-      return;
-    }
-
     try {
       let mediaUrl: string | undefined;
       let uploadedType: string | undefined;
@@ -107,17 +104,29 @@ const JournalComposer = ({
           uploadedType = r.type;
         }
       }
+
+      // Auto-folder by template
+      let folderId: string | undefined;
+      if (user) {
+        try {
+          const tmpl = getTemplate(templateId);
+          folderId = await ensureTemplateFolder(user.id, tmpl.id, tmpl.name, tmpl.emoji);
+        } catch {
+          /* non-fatal */
+        }
+      }
+
       await createEntry.mutateAsync({
-        entryType: variant === "memory_capsule" ? "dreams" : "thoughts",
+        entryType: "thoughts",
         content: parsed.data,
         title: titleParsed.data || undefined,
         isShared,
         mediaUrl,
         mediaType: uploadedType,
-        tags: encodeJournalTags(themeId, templateId, variant === "memory_capsule" ? ["capsule"] : []),
-        unlockAt: variant === "memory_capsule" ? unlockAt : undefined,
+        tags: encodeJournalTags(themeId, templateId, isLetter ? ["letter"] : []),
+        folderId,
       });
-      toast.success(variant === "memory_capsule" ? "Sealed for the future ✨" : "Saved to your journal ✨");
+      toast.success(isLetter ? "Letter sealed in your folder 💌" : "Saved to your journal ✨");
       reset();
       onClose();
     } catch (err: any) {
@@ -140,7 +149,7 @@ const JournalComposer = ({
           {step === "theme" ? <X className="w-5 h-5 text-foreground" /> : <ChevronLeft className="w-5 h-5 text-foreground" />}
         </button>
         <p className="font-display text-sm font-semibold text-foreground">
-          {variant === "memory_capsule" ? "Memory Capsule" : "New Journal Entry"}
+          {isLetter ? "Write a Letter" : "New Journal Entry"}
         </p>
         <div className="w-9" />
       </div>
@@ -237,18 +246,10 @@ const JournalComposer = ({
                 </div>
               )}
 
-              {variant === "memory_capsule" && (
-                <div className={`p-3 rounded-xl bg-background/40 border border-border/40 space-y-2`}>
-                  <label className={`flex items-center gap-2 text-xs font-medium ${theme.textClass}`}>
-                    <Lock className="w-3.5 h-3.5" /> Unlocks on
-                  </label>
-                  <input
-                    type="date"
-                    min={new Date(Date.now() + 86400000).toISOString().slice(0, 10)}
-                    value={unlockAt}
-                    onChange={(e) => setUnlockAt(e.target.value)}
-                    className={`w-full bg-transparent outline-none ${theme.textClass} text-sm`}
-                  />
+              {isLetter && (
+                <div className={`p-3 rounded-xl bg-background/40 border border-border/40 flex items-center gap-2 text-xs ${theme.textClass}`}>
+                  <Mail className="w-3.5 h-3.5" />
+                  This will be saved in your <strong>Letters</strong> folder.
                 </div>
               )}
 
@@ -292,7 +293,7 @@ const JournalComposer = ({
             className="flex items-center gap-2 px-5 py-2.5 rounded-full gradient-sunset text-primary-foreground font-medium text-sm shadow-soft disabled:opacity-40"
           >
             {createEntry.isPending || uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-            {variant === "memory_capsule" ? "Seal capsule" : "Save"}
+            {isLetter ? "Send letter" : "Save"}
           </button>
         </div>
       )}
