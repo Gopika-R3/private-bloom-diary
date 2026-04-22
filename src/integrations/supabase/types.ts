@@ -121,6 +121,42 @@ export type Database = {
         }
         Relationships: []
       }
+      daily_quests: {
+        Row: {
+          claimed: boolean
+          completed: boolean
+          created_at: string
+          id: string
+          progress: number
+          quest_date: string
+          quest_key: string
+          target: number
+          user_id: string
+        }
+        Insert: {
+          claimed?: boolean
+          completed?: boolean
+          created_at?: string
+          id?: string
+          progress?: number
+          quest_date?: string
+          quest_key: string
+          target?: number
+          user_id: string
+        }
+        Update: {
+          claimed?: boolean
+          completed?: boolean
+          created_at?: string
+          id?: string
+          progress?: number
+          quest_date?: string
+          quest_key?: string
+          target?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       goal_checkins: {
         Row: {
           ai_reflection: string | null
@@ -344,26 +380,23 @@ export type Database = {
         }
         Relationships: []
       }
-      soul_chats: {
+      rate_limits: {
         Row: {
-          content: string
-          created_at: string
-          id: string
-          role: string
+          bucket_minute: string
+          count: number
+          fn_name: string
           user_id: string
         }
         Insert: {
-          content: string
-          created_at?: string
-          id?: string
-          role: string
+          bucket_minute: string
+          count?: number
+          fn_name: string
           user_id: string
         }
         Update: {
-          content?: string
-          created_at?: string
-          id?: string
-          role?: string
+          bucket_minute?: string
+          count?: number
+          fn_name?: string
           user_id?: string
         }
         Relationships: []
@@ -502,6 +535,51 @@ export type Database = {
         }
         Relationships: []
       }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_streak: {
+        Row: {
+          current_streak: number
+          last_active_date: string | null
+          longest_streak: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          current_streak?: number
+          last_active_date?: string | null
+          longest_streak?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          current_streak?: number
+          last_active_date?: string | null
+          longest_streak?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_xp: {
         Row: {
           gems: number
@@ -537,6 +615,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      bump_quest: {
+        Args: { _key: string; _user_id: string }
+        Returns: undefined
+      }
       find_profile_by_invite: {
         Args: { _code: string }
         Returns: {
@@ -545,12 +627,20 @@ export type Database = {
         }[]
       }
       generate_invite_code: { Args: never; Returns: string }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
       is_conversation_member: {
         Args: { _conv_id: string; _user_id: string }
         Returns: boolean
       }
     }
     Enums: {
+      app_role: "admin" | "moderator" | "user"
       entry_type:
         | "stories"
         | "thoughts"
@@ -687,6 +777,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      app_role: ["admin", "moderator", "user"],
       entry_type: [
         "stories",
         "thoughts",

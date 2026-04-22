@@ -1,10 +1,36 @@
 // Reflects on a goal check-in, detects milestones, awards XP/gems, updates streak.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { z } from "https://esm.sh/zod@3.23.8";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
+
+const BodySchema = z.object({
+  goal_id: z.string().uuid(),
+  content: z.string().trim().min(1).max(4000),
+  media_url: z.string().url().max(2048).optional().nullable(),
+  mood: z.string().trim().max(40).optional().nullable(),
+});
+
+async function checkRateLimit(supabase: any, userId: string, fnName: string, limit: number) {
+  const bucket = new Date();
+  bucket.setSeconds(0, 0);
+  const bucketIso = bucket.toISOString();
+  const { data } = await supabase
+    .from("rate_limits").select("count")
+    .eq("user_id", userId).eq("fn_name", fnName).eq("bucket_minute", bucketIso).maybeSingle();
+  if (data && data.count >= limit) return false;
+  if (data) {
+    await supabase.from("rate_limits").update({ count: data.count + 1 })
+      .eq("user_id", userId).eq("fn_name", fnName).eq("bucket_minute", bucketIso);
+  } else {
+    await supabase.from("rate_limits").insert({ user_id: userId, fn_name: fnName, bucket_minute: bucketIso, count: 1 });
+  }
+  return true;
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -18,8 +44,20 @@ Deno.serve(async (req) => {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return new Response(JSON.stringify({ error: "unauthorized" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
-    const { goal_id, content, media_url, mood } = await req.json();
-    if (!goal_id || !content) return new Response(JSON.stringify({ error: "goal_id and content required" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    const parsed = BodySchema.safeParse(await req.json().catch(() => null));
+    if (!parsed.success) {
+      return new Response(JSON.stringify({ error: "Invalid input", issues: parsed.error.flatten() }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+    const { goal_id, content, media_url, mood } = parsed.data;
+
+    const admin = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+    );
+    const ok = await checkRateLimit(admin, user.id, "goal-coach", 10);
+    if (!ok) return new Response(JSON.stringify({ error: "Too many requests. Slow down." }),
+      { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     const { data: goal } = await supabase.from("goals").select("*").eq("id", goal_id).eq("user_id", user.id).maybeSingle();
     if (!goal) return new Response(JSON.stringify({ error: "goal not found" }), { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } });

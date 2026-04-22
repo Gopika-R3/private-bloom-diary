@@ -1,62 +1,74 @@
 import { useState } from "react";
-import { BookOpen, Calendar, Trash2, Star, Image as ImageIcon } from "lucide-react";
+import { BookOpen, Trash2, Star, Lock, Plus } from "lucide-react";
 import { useEntries, useDeleteEntry, useToggleFavorite } from "@/hooks/useEntries";
-import { formatDistanceToNow } from "date-fns";
-import AICompanion from "@/components/AICompanion";
-import type { Database } from "@/integrations/supabase/types";
-
-type EntryType = Database["public"]["Enums"]["entry_type"];
-
-const typeConfig: Record<string, { emoji: string; color: string }> = {
-  stories: { emoji: "📖", color: "bg-blush" },
-  thoughts: { emoji: "💭", color: "bg-lavender" },
-  mood: { emoji: "🌈", color: "bg-warm-glow" },
-  quotes: { emoji: "✨", color: "bg-sage" },
-  dreams: { emoji: "🌙", color: "bg-sky" },
-  highlights: { emoji: "☀️", color: "bg-warm-glow" },
-  lows: { emoji: "🌧️", color: "bg-muted" },
-  posts: { emoji: "🦋", color: "bg-blush" },
-};
-
-const filters = [
-  { key: "all", label: "All" },
-  { key: "stories", label: "📖" },
-  { key: "thoughts", label: "💭" },
-  { key: "mood", label: "🌈" },
-  { key: "quotes", label: "✨" },
-  { key: "highlights", label: "☀️" },
-  { key: "lows", label: "🌧️" },
-  { key: "posts", label: "🦋" },
-];
+import { formatDistanceToNow, format } from "date-fns";
+import { decodeJournalTags, getTheme, getTemplate } from "@/lib/journalThemes";
+import JournalComposer from "./JournalComposer";
 
 const JournalView = () => {
-  const [activeFilter, setActiveFilter] = useState<string>("all");
-  const { data: entries, isLoading } = useEntries(
-    activeFilter === "all" ? undefined : (activeFilter as EntryType)
-  );
+  const [filter, setFilter] = useState<"all" | "journal" | "posts" | "capsules" | "favorites">("all");
+  const [composerOpen, setComposerOpen] = useState<null | "journal" | "memory_capsule">(null);
+
+  const { data: entries, isLoading } = useEntries();
   const deleteEntry = useDeleteEntry();
   const toggleFavorite = useToggleFavorite();
 
+  const now = Date.now();
+
+  const visible = (entries || []).filter((e) => {
+    const isCapsule = e.entry_type === "dreams" || (e.tags || []).includes("capsule");
+    const isPost = e.entry_type === "posts";
+    const isJournal = !isPost && !isCapsule;
+
+    if (filter === "favorites") return e.is_favorite;
+    if (filter === "journal") return isJournal;
+    if (filter === "posts") return isPost;
+    if (filter === "capsules") return isCapsule;
+    return true;
+  });
+
+  const filters = [
+    { key: "all", label: "All" },
+    { key: "journal", label: "📔 Journal" },
+    { key: "posts", label: "📸 Posts" },
+    { key: "capsules", label: "🔒 Capsules" },
+    { key: "favorites", label: "⭐ Favorites" },
+  ] as const;
+
   return (
     <div className="space-y-5 animate-fade-in-up">
-      <div className="flex items-center justify-between">
-        <div className="space-y-1">
+      <div className="flex items-end justify-between">
+        <div>
           <h2 className="font-display text-2xl font-bold text-foreground">Journal</h2>
           <p className="text-muted-foreground text-sm">Your beautiful timeline</p>
         </div>
+        <div className="flex gap-2">
+          <button
+            onClick={() => setComposerOpen("memory_capsule")}
+            className="px-3 py-2 rounded-full glass border border-border/50 text-xs font-medium text-foreground flex items-center gap-1 hover:shadow-soft"
+            title="Memory capsule"
+          >
+            <Lock className="w-3.5 h-3.5" /> Capsule
+          </button>
+          <button
+            onClick={() => setComposerOpen("journal")}
+            className="px-3 py-2 rounded-full gradient-sunset text-primary-foreground text-xs font-medium flex items-center gap-1 shadow-soft"
+          >
+            <Plus className="w-3.5 h-3.5" /> Write
+          </button>
+        </div>
       </div>
 
-      {/* Category Filters */}
       <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
         {filters.map((f) => (
           <button
             key={f.key}
-            onClick={() => setActiveFilter(f.key)}
-            className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all
-              ${activeFilter === f.key
+            onClick={() => setFilter(f.key)}
+            className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all ${
+              filter === f.key
                 ? "gradient-sunset text-primary-foreground shadow-soft"
                 : "glass border border-border/50 text-muted-foreground hover:text-foreground"
-              }`}
+            }`}
           >
             {f.label}
           </button>
@@ -66,90 +78,86 @@ const JournalView = () => {
       {isLoading ? (
         <div className="space-y-3">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="glass border border-border/50 rounded-2xl p-5 animate-pulse">
-              <div className="flex gap-4">
-                <div className="w-10 h-10 rounded-xl bg-muted" />
-                <div className="flex-1 space-y-2">
-                  <div className="h-4 bg-muted rounded w-3/4" />
-                  <div className="h-3 bg-muted rounded w-1/4" />
-                </div>
-              </div>
-            </div>
+            <div key={i} className="glass border border-border/50 rounded-2xl p-5 animate-pulse h-28" />
           ))}
         </div>
-      ) : entries && entries.length > 0 ? (
+      ) : visible.length > 0 ? (
         <div className="space-y-3">
-          {entries.map((entry, i) => {
-            const config = typeConfig[entry.entry_type] || typeConfig.thoughts;
+          {visible.map((entry, i) => {
+            const decoded = decodeJournalTags(entry.tags);
+            const theme = getTheme(decoded.themeId);
+            const template = getTemplate(decoded.templateId);
+            const isCapsule = entry.entry_type === "dreams" || decoded.extra.includes("capsule");
+            const locked = isCapsule && entry.unlock_at && new Date(entry.unlock_at).getTime() > now;
+
             return (
               <div
                 key={entry.id}
-                className="glass border border-border/50 rounded-2xl overflow-hidden shadow-soft 
-                  hover:shadow-glow transition-all duration-300 group animate-fade-in-up"
+                className="rounded-2xl overflow-hidden shadow-soft hover:shadow-glow transition-all duration-300 group animate-fade-in-up border border-border/50"
                 style={{ animationDelay: `${i * 60}ms` }}
               >
-                {/* Media thumbnail */}
-                {entry.media_url && (
+                {entry.media_url && !locked && (
                   <div className="relative">
                     {entry.media_type === "video" ? (
                       <video src={entry.media_url} className="w-full h-40 object-cover" />
                     ) : (
                       <img src={entry.media_url} alt="" className="w-full h-40 object-cover" />
                     )}
-                    {entry.media_type === "video" && (
-                      <div className="absolute inset-0 flex items-center justify-center bg-foreground/10">
-                        <div className="w-10 h-10 rounded-full bg-background/80 flex items-center justify-center">
-                          ▶
-                        </div>
-                      </div>
-                    )}
                   </div>
                 )}
 
-                <div className="p-5">
-                  <div className="flex items-start gap-4">
-                    <div className={`${config.color} w-10 h-10 rounded-xl flex items-center justify-center shrink-0`}>
-                      <span className="text-lg">{config.emoji}</span>
-                    </div>
+                <div className={`${theme.paperClass} p-5`}>
+                  <div className="flex items-start gap-3">
                     <div className="flex-1 min-w-0">
+                      <div className={`flex items-center gap-1.5 text-[10px] ${theme.textClass} opacity-70 mb-1.5`}>
+                        <span>{theme.emoji}</span>
+                        <span>·</span>
+                        <span>{template.emoji} {template.name}</span>
+                        {isCapsule && (
+                          <>
+                            <span>·</span>
+                            <Lock className="w-3 h-3" />
+                            {entry.unlock_at && <span>{format(new Date(entry.unlock_at), "MMM d, yyyy")}</span>}
+                          </>
+                        )}
+                      </div>
                       {entry.title && (
-                        <h3 className="font-display font-semibold text-foreground mb-1">{entry.title}</h3>
+                        <h3 className={`${theme.fontClass} font-bold ${theme.textClass} text-lg mb-1 leading-tight`}>
+                          {entry.title}
+                        </h3>
                       )}
-                      <p className="text-sm text-foreground leading-relaxed">{entry.content}</p>
-                      <div className="flex items-center gap-2 mt-2 flex-wrap">
-                        <span className="text-xs text-muted-foreground">
+                      {locked ? (
+                        <p className={`text-sm italic ${theme.textClass} opacity-70`}>
+                          🔒 Sealed — opens {format(new Date(entry.unlock_at!), "MMMM d, yyyy")}
+                        </p>
+                      ) : (
+                        <p className={`text-sm ${theme.fontClass} ${theme.textClass} leading-relaxed whitespace-pre-wrap line-clamp-6`}>
+                          {entry.content}
+                        </p>
+                      )}
+                      <div className="flex items-center gap-2 mt-3 flex-wrap">
+                        <span className={`text-[10px] ${theme.textClass} opacity-60`}>
                           {formatDistanceToNow(new Date(entry.created_at), { addSuffix: true })}
                         </span>
-                        {entry.mood && (
-                          <span className="text-xs px-2 py-0.5 rounded-full bg-blush text-foreground">
-                            {entry.mood}
-                          </span>
-                        )}
                         {entry.is_shared && (
-                          <span className="text-xs px-2 py-0.5 rounded-full bg-sage text-secondary-foreground">
-                            shared
-                          </span>
+                          <span className="text-[10px] px-2 py-0.5 rounded-full bg-background/60 text-foreground">shared</span>
                         )}
                       </div>
                     </div>
                     <div className="flex flex-col gap-1 shrink-0">
                       <button
                         onClick={() => toggleFavorite.mutate({ id: entry.id, isFavorite: !entry.is_favorite })}
-                        className="p-1.5 rounded-lg hover:bg-muted/50 transition-all"
+                        className="p-1.5 rounded-lg hover:bg-background/40"
                       >
-                        <Star className={`w-3.5 h-3.5 ${entry.is_favorite ? "text-golden fill-golden" : "text-muted-foreground"}`} />
+                        <Star className={`w-3.5 h-3.5 ${entry.is_favorite ? "text-amber-500 fill-amber-500" : `${theme.textClass} opacity-50`}`} />
                       </button>
                       <button
                         onClick={() => deleteEntry.mutate(entry.id)}
-                        className="opacity-0 group-hover:opacity-100 p-1.5 rounded-lg 
-                          hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-all"
+                        className="opacity-0 group-hover:opacity-100 p-1.5 rounded-lg hover:bg-destructive/10"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <Trash2 className={`w-3.5 h-3.5 ${theme.textClass} opacity-60`} />
                       </button>
                     </div>
-                  </div>
-                  <div className="mt-3 pt-3 border-t border-border/40">
-                    <AICompanion content={entry.content} mood={entry.mood} entryType={entry.entry_type} compact />
                   </div>
                 </div>
               </div>
@@ -160,9 +168,15 @@ const JournalView = () => {
         <div className="text-center py-12">
           <BookOpen className="w-10 h-10 text-muted-foreground/30 mx-auto mb-3" />
           <p className="text-muted-foreground font-display text-lg">Your journal is waiting</p>
-          <p className="text-sm text-muted-foreground mt-1">Tap + to write your first entry ✨</p>
+          <p className="text-sm text-muted-foreground mt-1">Tap "Write" to start ✨</p>
         </div>
       )}
+
+      <JournalComposer
+        isOpen={composerOpen !== null}
+        onClose={() => setComposerOpen(null)}
+        variant={composerOpen === "memory_capsule" ? "memory_capsule" : "journal"}
+      />
     </div>
   );
 };

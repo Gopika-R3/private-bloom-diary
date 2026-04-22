@@ -93,45 +93,9 @@ export const useOnThisDay = () => {
   });
 };
 
-export const useStreak = () => {
-  const { user } = useAuth();
-
-  return useQuery({
-    queryKey: ["streak"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("journal_entries")
-        .select("created_at")
-        .order("created_at", { ascending: false });
-
-      if (error) throw error;
-
-      const dates = new Set(
-        (data || []).map((e) => new Date(e.created_at).toDateString())
-      );
-
-      let streak = 0;
-      const d = new Date();
-      // Check if today has entry
-      if (dates.has(d.toDateString())) {
-        streak = 1;
-        d.setDate(d.getDate() - 1);
-      } else {
-        // Check yesterday
-        d.setDate(d.getDate() - 1);
-        if (!dates.has(d.toDateString())) return 0;
-      }
-
-      while (dates.has(d.toDateString())) {
-        streak++;
-        d.setDate(d.getDate() - 1);
-      }
-
-      return streak;
-    },
-    enabled: !!user,
-  });
-};
+// Streak now lives in src/hooks/useStreak.ts (DB-driven user_streak table).
+// Re-export for back-compat with existing imports.
+export { useStreak } from "./useStreak";
 
 export const useMoodStats = () => {
   const { user } = useAuth();
@@ -178,6 +142,7 @@ export const useCreateEntry = () => {
       mediaUrl,
       mediaType,
       tags,
+      unlockAt,
     }: {
       entryType: EntryType;
       content: string;
@@ -187,6 +152,7 @@ export const useCreateEntry = () => {
       mediaUrl?: string;
       mediaType?: string;
       tags?: string[];
+      unlockAt?: string;
     }) => {
       if (!user) throw new Error("Not authenticated");
 
@@ -202,6 +168,7 @@ export const useCreateEntry = () => {
           media_url: mediaUrl || null,
           media_type: mediaType || null,
           tags: tags || null,
+          unlock_at: unlockAt ? new Date(unlockAt).toISOString() : null,
         })
         .select()
         .single();
