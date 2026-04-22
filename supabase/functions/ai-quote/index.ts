@@ -1,25 +1,70 @@
 // Generates a fresh perspective-shifting quote on demand (premium refresh)
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { z } from "https://esm.sh/zod@3.23.8";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+
+const BodySchema = z.object({}).passthrough().optional();
+
+async function checkRateLimit(supabase: any, userId: string, fnName: string, limit: number) {
+  const bucket = new Date();
+  bucket.setSeconds(0, 0);
+  const bucketIso = bucket.toISOString();
+  const { data } = await supabase
+    .from("rate_limits")
+    .select("count")
+    .eq("user_id", userId)
+    .eq("fn_name", fnName)
+    .eq("bucket_minute", bucketIso)
+    .maybeSingle();
+  if (data && data.count >= limit) return false;
+  if (data) {
+    await supabase.from("rate_limits").update({ count: data.count + 1 })
+      .eq("user_id", userId).eq("fn_name", fnName).eq("bucket_minute", bucketIso);
+  } else {
+    await supabase.from("rate_limits").insert({ user_id: userId, fn_name: fnName, bucket_minute: bucketIso, count: 1 });
+  }
+  return true;
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
   try {
     const apiKey = Deno.env.get("LOVABLE_API_KEY")!;
-    const supabase = createClient(
+    const userClient = createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_ANON_KEY")!,
       { global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } } }
     );
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return new Response(JSON.stringify({ error: "unauthorized" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    const { data: { user } } = await userClient.auth.getUser();
+    if (!user) return json({ error: "unauthorized" }, 401);
 
-    const { data: profile } = await supabase.from("profiles").select("display_name, profile_answers, is_premium").eq("user_id", user.id).maybeSingle();
+    // Validate body shape (none required, but enforce JSON-ish)
+    try { await req.text().then((t) => t ? BodySchema.parse(JSON.parse(t)) : undefined); } catch { /* ignore */ }
+
+    // Service-role client for rate limiting (bypasses RLS safely server-side)
+    const admin = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+    );
+    const ok = await checkRateLimit(admin, user.id, "ai-quote", 5);
+    if (!ok) return json({ error: "Too many requests. Try again in a minute." }, 429);
+
+    const { data: profile } = await userClient
+      .from("profiles").select("display_name, profile_answers, is_premium")
+      .eq("user_id", user.id).maybeSingle();
 
     const personalize = profile?.profile_answers ? JSON.stringify(profile.profile_answers).slice(0, 500) : "";
 
@@ -38,14 +83,14 @@ Deno.serve(async (req) => {
 
     if (!aiRes.ok) {
       const txt = await aiRes.text();
-      if (aiRes.status === 429) return new Response(JSON.stringify({ error: "Rate limit" }), { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-      if (aiRes.status === 402) return new Response(JSON.stringify({ error: "AI credits exhausted" }), { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-      return new Response(JSON.stringify({ error: "AI failed", detail: txt }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      if (aiRes.status === 429) return json({ error: "Rate limit" }, 429);
+      if (aiRes.status === 402) return json({ error: "AI credits exhausted" }, 402);
+      return json({ error: "AI failed", detail: txt }, 500);
     }
     const j = await aiRes.json();
     const quote = (j.choices?.[0]?.message?.content || "").trim().replace(/^["“]|["”]$/g, "");
-    return new Response(JSON.stringify({ quote }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    return json({ quote });
   } catch (e) {
-    return new Response(JSON.stringify({ error: String(e) }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    return json({ error: String(e) }, 500);
   }
 });
