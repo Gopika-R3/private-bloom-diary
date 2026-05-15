@@ -1,12 +1,15 @@
-import { useState, useRef } from "react";
-import { X, Send, Loader2, ImagePlus, Share2, ChevronLeft, Mail } from "lucide-react";
-import { JOURNAL_THEMES, JOURNAL_TEMPLATES, getTheme, getTemplate, encodeJournalTags } from "@/lib/journalThemes";
+import { useState } from "react";
+import { X, Send, Loader2, Share2, ChevronLeft, Mail, Palette } from "lucide-react";
+import { JOURNAL_TEMPLATES, getTemplate, encodeJournalTags } from "@/lib/journalThemes";
+import { getWallpaper } from "@/lib/wallpapers";
 import { useCreateEntry } from "@/hooks/useEntries";
-import { useMediaUpload } from "@/hooks/useMediaUpload";
 import { ensureTemplateFolder } from "@/hooks/useFolders";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { z } from "zod";
+import BlockEditor from "./journal/BlockEditor";
+import WallpaperPicker from "./journal/WallpaperPicker";
+import { Block, blocksToPlainText, emptyDoc } from "@/lib/blocks";
 
 interface Props {
   isOpen: boolean;
@@ -21,7 +24,7 @@ const contentSchema = z
   .string()
   .trim()
   .min(1, "Write something first")
-  .max(10000, "Entry is too long");
+  .max(20000, "Entry is too long");
 const titleSchema = z.string().trim().max(120).optional();
 
 const JournalComposer = ({
@@ -32,59 +35,37 @@ const JournalComposer = ({
   variant = "journal",
 }: Props) => {
   const isLetter = variant === "letter";
-  const [step, setStep] = useState<"theme" | "template" | "write">(
-    isLetter ? "theme" : initialTheme && initialTemplate ? "write" : "theme"
+  const [step, setStep] = useState<"template" | "write">(
+    initialTemplate ? "write" : "template"
   );
   const [themeId, setThemeId] = useState(initialTheme || (isLetter ? "sakura" : "kraft"));
   const [templateId, setTemplateId] = useState(initialTemplate || (isLetter ? "letter" : "blank"));
   const [title, setTitle] = useState("");
-  const [text, setText] = useState("");
+  const [blocks, setBlocks] = useState<Block[]>(emptyDoc());
   const [isShared, setIsShared] = useState(false);
-  const [mediaFile, setMediaFile] = useState<File | null>(null);
-  const [mediaPreview, setMediaPreview] = useState<string | null>(null);
-  const [mediaType, setMediaType] = useState<string | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [showWallpaper, setShowWallpaper] = useState(false);
 
   const createEntry = useCreateEntry();
-  const { uploadMedia, uploading, progress } = useMediaUpload();
   const { user } = useAuth();
 
-  const theme = getTheme(themeId);
+  const wallpaper = getWallpaper(themeId);
   const template = getTemplate(templateId);
 
   if (!isOpen) return null;
 
-  const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (file.size > 50 * 1024 * 1024) {
-      toast.error("File too large (max 50MB)");
-      return;
-    }
-    const ext = file.name.split(".").pop()?.toLowerCase() || "";
-    const isVideo = ["mp4", "mov", "webm", "avi"].includes(ext);
-    setMediaFile(file);
-    setMediaType(isVideo ? "video" : "image");
-    const reader = new FileReader();
-    reader.onload = () => setMediaPreview(reader.result as string);
-    reader.readAsDataURL(file);
-  };
-
   const reset = () => {
-    setStep(isLetter ? "theme" : "theme");
+    setStep("template");
     setThemeId(isLetter ? "sakura" : "kraft");
     setTemplateId(isLetter ? "letter" : "blank");
     setTitle("");
-    setText("");
+    setBlocks(emptyDoc());
     setIsShared(false);
-    setMediaFile(null);
-    setMediaPreview(null);
-    setMediaType(null);
-    if (fileInputRef.current) fileInputRef.current.value = "";
+    setShowWallpaper(false);
   };
 
   const handleSave = async () => {
-    const parsed = contentSchema.safeParse(text);
+    const plain = blocksToPlainText(blocks);
+    const parsed = contentSchema.safeParse(plain);
     if (!parsed.success) {
       toast.error(parsed.error.issues[0].message);
       return;
@@ -95,16 +76,6 @@ const JournalComposer = ({
       return;
     }
     try {
-      let mediaUrl: string | undefined;
-      let uploadedType: string | undefined;
-      if (mediaFile) {
-        const r = await uploadMedia(mediaFile);
-        if (r) {
-          mediaUrl = r.url;
-          uploadedType = r.type;
-        }
-      }
-
       // Auto-folder by template
       let folderId: string | undefined;
       if (user) {
@@ -116,15 +87,19 @@ const JournalComposer = ({
         }
       }
 
+      // Use first image block as cover for the entry card
+      const firstImage = blocks.find((b) => b.type === "image" && b.url);
+
       await createEntry.mutateAsync({
         entryType: "thoughts",
         content: parsed.data,
         title: titleParsed.data || undefined,
         isShared,
-        mediaUrl,
-        mediaType: uploadedType,
+        mediaUrl: firstImage?.url,
+        mediaType: firstImage ? "image" : undefined,
         tags: encodeJournalTags(themeId, templateId, isLetter ? ["letter"] : []),
         folderId,
+        blocks,
       });
       toast.success(isLetter ? "Letter sealed in your folder 💌" : "Saved to your journal ✨");
       reset();
@@ -141,45 +116,29 @@ const JournalComposer = ({
         <button
           onClick={() => {
             if (step === "write") setStep("template");
-            else if (step === "template") setStep("theme");
             else { reset(); onClose(); }
           }}
           className="p-2 rounded-xl hover:bg-muted/50"
         >
-          {step === "theme" ? <X className="w-5 h-5 text-foreground" /> : <ChevronLeft className="w-5 h-5 text-foreground" />}
+          {step === "template" ? <X className="w-5 h-5 text-foreground" /> : <ChevronLeft className="w-5 h-5 text-foreground" />}
         </button>
         <p className="font-display text-sm font-semibold text-foreground">
           {isLetter ? "Write a Letter" : "New Journal Entry"}
         </p>
-        <div className="w-9" />
+        {step === "write" ? (
+          <button
+            onClick={() => setShowWallpaper((s) => !s)}
+            className="p-2 rounded-xl hover:bg-muted/50"
+            title="Change wallpaper"
+          >
+            <Palette className="w-5 h-5 text-foreground" />
+          </button>
+        ) : (
+          <div className="w-9" />
+        )}
       </div>
 
-      {/* Step 1 — pick paper theme */}
-      {step === "theme" && (
-        <div className="flex-1 overflow-y-auto p-5 space-y-4 animate-fade-in-up">
-          <div>
-            <h2 className="font-display text-2xl font-bold text-foreground">Choose your paper</h2>
-            <p className="text-sm text-muted-foreground">Set the mood of today's page</p>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            {JOURNAL_THEMES.map((t) => (
-              <button
-                key={t.id}
-                onClick={() => { setThemeId(t.id); setStep("template"); }}
-                className={`relative aspect-[4/5] rounded-2xl ${t.paperClass} p-4 flex flex-col justify-between text-left shadow-soft hover:scale-[1.02] active:scale-95 transition-all border-2 ${themeId === t.id ? "border-primary" : "border-transparent"}`}
-              >
-                <span className="text-3xl">{t.emoji}</span>
-                <div>
-                  <p className={`font-display font-semibold ${t.textClass}`}>{t.name}</p>
-                  <p className={`text-[10px] ${t.textClass} opacity-70 ${t.fontClass}`}>The quick brown fox</p>
-                </div>
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Step 2 — pick template */}
+      {/* Step 1 — pick template */}
       {step === "template" && (
         <div className="flex-1 overflow-y-auto p-5 space-y-4 animate-fade-in-up">
           <div>
@@ -204,58 +163,48 @@ const JournalComposer = ({
         </div>
       )}
 
-      {/* Step 3 — write on themed paper */}
+      {/* Step 2 — write on themed paper */}
       {step === "write" && (
         <div className="flex-1 overflow-y-auto animate-fade-in-up">
-          <div className={`min-h-full ${theme.paperClass} px-5 py-6`}>
-            <div className="max-w-lg mx-auto space-y-4">
+          <div
+            className={`relative min-h-full ${wallpaper.surfaceClass} px-5 py-6`}
+            style={wallpaper.surfaceStyle}
+          >
+            {wallpaper.overlayClass && <span className={`wp-overlay ${wallpaper.overlayClass}`} />}
+            <div className="relative z-10 max-w-2xl mx-auto space-y-4">
+              {showWallpaper && (
+                <div className="bg-background/90 backdrop-blur-sm rounded-2xl p-4 border border-border/50 shadow-soft animate-fade-in-up">
+                  <p className="font-display text-sm font-semibold mb-2 text-foreground">Wallpaper</p>
+                  <WallpaperPicker selectedId={themeId} onSelect={setThemeId} />
+                </div>
+              )}
+
               <div className="flex items-center gap-2">
-                <span className="text-xl">{theme.emoji}</span>
-                <span className={`text-xs ${theme.textClass} opacity-70`}>{theme.name} · {template.emoji} {template.name}</span>
+                <span className="text-xl">{wallpaper.emoji}</span>
+                <span className={`text-xs ${wallpaper.textClass} opacity-70`}>
+                  {wallpaper.name} · {template.emoji} {template.name}
+                </span>
               </div>
 
               <input
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="Title (optional)"
+                placeholder="Untitled"
                 maxLength={120}
-                className={`w-full bg-transparent outline-none ${theme.fontClass} ${theme.textClass} text-2xl font-bold placeholder:opacity-40`}
+                className={`w-full bg-transparent outline-none ${wallpaper.fontClass} ${wallpaper.textClass} text-3xl font-bold placeholder:opacity-30`}
               />
 
-              <textarea
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                placeholder={template.prompts.join("\n\n")}
-                rows={14}
-                maxLength={10000}
-                autoFocus
-                className={`w-full bg-transparent outline-none resize-none ${theme.fontClass} ${theme.textClass} text-base leading-relaxed placeholder:opacity-40`}
+              <BlockEditor
+                blocks={blocks}
+                onChange={setBlocks}
+                textClass={wallpaper.textClass}
+                fontClass={wallpaper.fontClass}
               />
-
-              {mediaPreview && (
-                <div className="relative rounded-xl overflow-hidden">
-                  {mediaType === "video"
-                    ? <video src={mediaPreview} className="w-full max-h-60 object-cover" controls />
-                    : <img src={mediaPreview} alt="" className="w-full max-h-60 object-cover" />}
-                  <button
-                    onClick={() => { setMediaFile(null); setMediaPreview(null); setMediaType(null); }}
-                    className="absolute top-2 right-2 p-1.5 rounded-full bg-foreground/60 text-background"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
-              )}
 
               {isLetter && (
-                <div className={`p-3 rounded-xl bg-background/40 border border-border/40 flex items-center gap-2 text-xs ${theme.textClass}`}>
+                <div className={`p-3 rounded-xl bg-background/40 border border-border/40 flex items-center gap-2 text-xs ${wallpaper.textClass}`}>
                   <Mail className="w-3.5 h-3.5" />
                   This will be saved in your <strong>Letters</strong> folder.
-                </div>
-              )}
-
-              {uploading && (
-                <div className="h-1.5 rounded-full bg-foreground/10 overflow-hidden">
-                  <div className="h-full gradient-sunset transition-all" style={{ width: `${progress}%` }} />
                 </div>
               )}
             </div>
@@ -266,19 +215,6 @@ const JournalComposer = ({
       {/* Footer (write step only) */}
       {step === "write" && (
         <div className="border-t border-border/40 bg-background px-4 py-3 flex items-center gap-2 shrink-0">
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*,video/*"
-            className="hidden"
-            onChange={handleFile}
-          />
-          <button
-            onClick={() => fileInputRef.current?.click()}
-            className="p-2 rounded-xl hover:bg-muted/50 text-muted-foreground"
-          >
-            <ImagePlus className="w-4 h-4" />
-          </button>
           <button
             onClick={() => setIsShared((s) => !s)}
             className={`flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-full transition-colors ${isShared ? "bg-sage text-secondary-foreground" : "text-muted-foreground hover:text-foreground"}`}
@@ -289,10 +225,10 @@ const JournalComposer = ({
           <div className="flex-1" />
           <button
             onClick={handleSave}
-            disabled={createEntry.isPending || uploading || !text.trim()}
+            disabled={createEntry.isPending || blocks.every((b) => !b.text && !b.url && !b.emoji)}
             className="flex items-center gap-2 px-5 py-2.5 rounded-full gradient-sunset text-primary-foreground font-medium text-sm shadow-soft disabled:opacity-40"
           >
-            {createEntry.isPending || uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+            {createEntry.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
             {isLetter ? "Send letter" : "Save"}
           </button>
         </div>
