@@ -9,6 +9,7 @@ import BlockRenderer from "./journal/BlockRenderer";
 import type { Block } from "@/lib/blocks";
 import JournalComposer from "./JournalComposer";
 import { toast } from "sonner";
+import { SignedImg, SignedVideo } from "./SignedMedia";
 
 const JournalView = () => {
   const [filter, setFilter] = useState<"all" | "favorites" | "letters">("all");
