@@ -12,6 +12,8 @@ import { formatDistanceToNow } from "date-fns";
 import { toast } from "sonner";
 import ChatExtras from "./ChatExtras";
 import VoiceRecorder from "./VoiceRecorder";
+import { SignedImg, SignedVideo } from "./SignedMedia";
+import { useSignedMediaUrl } from "@/hooks/useSignedMedia";
 
 const MessagesView = () => {
   const { data: conversations } = useConversations();
@@ -278,11 +280,10 @@ const ChatView = ({ conversationId, conversation, onBack }: {
       const { supabase } = await import("@/integrations/supabase/client");
       const { error: upErr } = await supabase.storage.from("media").upload(path, file);
       if (upErr) throw upErr;
-      const { data: pub } = supabase.storage.from("media").getPublicUrl(path);
       await send.mutateAsync({
         conversation_id: conversationId,
         kind: "voice",
-        media_url: pub.publicUrl,
+        media_url: path,
         media_type: "audio",
         content: `🎙️ ${durationSec}s`,
       });
@@ -383,7 +384,8 @@ const ChatView = ({ conversationId, conversation, onBack }: {
                 ) : isStickerMsg ? (
                   <div className="text-7xl px-2 py-1">{stickerEmoji}</div>
                 ) : isGifMsg ? (
-                  <img src={m.media_url || m.content!} alt="GIF" className="rounded-2xl max-w-full max-h-64 shadow-soft" />
+                  // GIFs come from external Giphy/Tenor URLs, not our private bucket
+                  <img src={m.content!} alt="GIF" className="rounded-2xl max-w-full max-h-64 shadow-soft" />
                 ) : (
                   <div className={`px-3.5 py-2 rounded-2xl text-sm whitespace-pre-wrap leading-relaxed ${
                     mine ? `${theme.bubbleMineClass} rounded-br-md` : `${theme.bubbleTheirsClass} rounded-bl-md`
@@ -496,7 +498,7 @@ const VoiceBubble = ({ url, mine, themeBubble, duration }: { url: string; mine: 
         ))}
       </div>
       <span className="text-[10px] opacity-70">{duration}</span>
-      <audio ref={audioRef} src={url} onEnded={() => setPlaying(false)} preload="metadata" />
+      <SignedAudio ref={audioRef} src={url} onEnded={() => setPlaying(false)} />
     </div>
   );
 };
