@@ -300,6 +300,20 @@ const LettersView = ({ onClose }: Props) => {
                     </div>
                     <div className="flex flex-col gap-1 shrink-0">
                       <button
+                        onClick={() => setViewingEntry(e)}
+                        className="p-1.5 rounded-lg hover:bg-muted/50"
+                        title="View letter"
+                      >
+                        <Eye className="w-3.5 h-3.5 text-muted-foreground" />
+                      </button>
+                      <button
+                        onClick={() => setEditingEntry(e)}
+                        className="p-1.5 rounded-lg hover:bg-muted/50"
+                        title="Edit letter"
+                      >
+                        <PenLine className="w-3.5 h-3.5 text-muted-foreground" />
+                      </button>
+                      <button
                         onClick={() => setMoveEntryId(moveEntryId === e.id ? null : e.id)}
                         className="p-1.5 rounded-lg hover:bg-muted/50"
                         title="Move to folder"
@@ -351,11 +365,48 @@ const LettersView = ({ onClose }: Props) => {
       </div>
 
       <JournalComposer
-        isOpen={composerTemplate !== null}
-        onClose={() => setComposerTemplate(null)}
+        isOpen={composerTemplate !== null || editingEntry !== null}
+        onClose={() => { setComposerTemplate(null); setComposerFolderId(null); setEditingEntry(null); }}
         variant="letter"
         initialTemplate={composerTemplate || undefined}
+        initialFolderId={composerFolderId}
+        editEntry={editingEntry}
       />
+      {viewingEntry && <LetterReader entry={viewingEntry} onClose={() => setViewingEntry(null)} onEdit={() => { setEditingEntry(viewingEntry); setViewingEntry(null); }} />}
+    </div>
+  );
+};
+
+const LetterReader = ({ entry, onClose, onEdit }: { entry: JournalEntry; onClose: () => void; onEdit: () => void }) => {
+  const decoded = decodeJournalTags(entry.tags);
+  const wallpaper = getWallpaper(decoded.themeId);
+  const template = getTemplate(decoded.templateId);
+  const blocks = (entry as any).blocks as Block[] | null;
+
+  return (
+    <div className="fixed inset-0 z-50 bg-background overflow-y-auto">
+      <div className="max-w-2xl mx-auto min-h-full flex flex-col">
+        <div className="flex items-center justify-between p-4 border-b border-border/40 bg-background/95 backdrop-blur-xl sticky top-0 z-10">
+          <button onClick={onClose} className="p-2 rounded-xl hover:bg-muted/50">
+            <ChevronLeft className="w-5 h-5 text-foreground" />
+          </button>
+          <p className="font-display text-sm font-semibold text-foreground">{template.emoji} {template.name}</p>
+          <button onClick={onEdit} className="p-2 rounded-xl bg-primary text-primary-foreground">
+            <PenLine className="w-4 h-4" />
+          </button>
+        </div>
+        <div className={`relative flex-1 ${wallpaper.surfaceClass} p-6`} style={wallpaper.surfaceStyle}>
+          {wallpaper.overlayClass && <span className={`wp-overlay ${wallpaper.overlayClass}`} />}
+          <article className="relative z-10 space-y-4">
+            {entry.title && <h1 className={`${wallpaper.fontClass} ${wallpaper.textClass} text-3xl font-bold`}>{entry.title}</h1>}
+            {blocks?.length ? (
+              <BlockRenderer blocks={blocks} textClass={wallpaper.textClass} fontClass={wallpaper.fontClass} />
+            ) : (
+              <p className={`${wallpaper.fontClass} ${wallpaper.textClass} whitespace-pre-wrap leading-relaxed`}>{entry.content}</p>
+            )}
+          </article>
+        </div>
+      </div>
     </div>
   );
 };
