@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Save, LogOut, Flame, BookOpen, Image, Heart, Moon, Sun, Sparkles, ChevronRight } from "lucide-react";
+import { Save, LogOut, Flame, BookOpen, Image, Heart, Moon, Sun, Sparkles, ChevronRight, Share2, X } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useTheme } from "@/hooks/useTheme";
 import { useStreak, useEntryCounts, useMediaEntries, useFavoriteEntries } from "@/hooks/useEntries";
@@ -7,6 +7,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { calcProfileCompletion } from "@/lib/profileQuestions";
 import ProfileBuilder from "./ProfileBuilder";
 import AccountSwitcher from "./AccountSwitcher";
+import { useCircleConnections } from "@/hooks/useCircle";
+import { useShareAboutToFriend } from "@/hooks/useMessaging";
 import { toast } from "sonner";
 
 const ProfileView = () => {
@@ -16,11 +18,14 @@ const ProfileView = () => {
   const { data: counts } = useEntryCounts();
   const { data: media } = useMediaEntries();
   const { data: favorites } = useFavoriteEntries();
+  const { data: circle } = useCircleConnections();
+  const shareAbout = useShareAboutToFriend();
   const [displayName, setDisplayName] = useState("");
   const [bio, setBio] = useState("");
   const [profileAnswers, setProfileAnswers] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [showBuilder, setShowBuilder] = useState(false);
+  const [showShare, setShowShare] = useState(false);
 
   const totalEntries = counts ? Object.values(counts).reduce((a, b) => a + b, 0) : 0;
   const completion = calcProfileCompletion(profileAnswers);
@@ -98,6 +103,13 @@ const ProfileView = () => {
           >
             <Save className="w-3 h-3" />
             {saving ? "Saving..." : "Save Profile"}
+          </button>
+          <button
+            onClick={() => setShowShare(true)}
+            className="mt-2 flex items-center gap-2 mx-auto px-4 py-1.5 rounded-full text-xs font-medium glass border border-border/50 text-foreground hover:shadow-soft transition-all"
+          >
+            <Share2 className="w-3 h-3" />
+            Share About
           </button>
         </div>
       </div>
@@ -186,6 +198,41 @@ const ProfileView = () => {
       </button>
 
       <AccountSwitcher />
+
+      {showShare && (
+        <div className="fixed inset-0 z-50 bg-background/90 backdrop-blur-xl p-5 overflow-y-auto">
+          <div className="max-w-md mx-auto glass border border-border/50 rounded-2xl p-4 space-y-3 shadow-glow">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="font-display font-semibold text-foreground">Share your About</p>
+                <p className="text-xs text-muted-foreground">Choose one friend from your circle</p>
+              </div>
+              <button onClick={() => setShowShare(false)} className="p-1.5 rounded-full hover:bg-muted/60">
+                <X className="w-4 h-4 text-muted-foreground" />
+              </button>
+            </div>
+            {circle?.mutual.length ? circle.mutual.map((friend) => (
+              <button
+                key={friend.user_id}
+                onClick={async () => {
+                  await shareAbout.mutateAsync(friend.user_id);
+                  toast.success(`Shared with ${friend.display_name} 💌`);
+                  setShowShare(false);
+                }}
+                disabled={shareAbout.isPending}
+                className="w-full flex items-center gap-3 p-3 rounded-xl bg-muted/40 hover:bg-muted text-left disabled:opacity-50"
+              >
+                <span className="w-9 h-9 rounded-full gradient-sunset text-primary-foreground flex items-center justify-center font-semibold">
+                  {friend.display_name[0]?.toUpperCase()}
+                </span>
+                <span className="text-sm font-medium text-foreground">{friend.display_name}</span>
+              </button>
+            )) : (
+              <p className="text-sm text-muted-foreground text-center py-6">Add mutual friends in Circle first.</p>
+            )}
+          </div>
+        </div>
+      )}
 
       <button
         onClick={signOut}
