@@ -203,3 +203,103 @@
 @keyframes ring-spin {
   to { transform: rotate(360deg); }
 }
+
+/* ----- Animated wallpapers (overlay layer above the surface, below content) ----- */
+.wp-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+/* Falling petals */
+@keyframes wp-fall {
+  0% { transform: translateY(-10%) translateX(0) rotate(0deg); opacity: 0; }
+  10% { opacity: 1; }
+  100% { transform: translateY(110vh) translateX(40px) rotate(360deg); opacity: 0; }
+}
+.wp-petals::before, .wp-petals::after {
+  content: "🌸 🌸 🌸 🌸 🌸 🌸 🌸 🌸";
+  position: absolute;
+  top: -10%;
+  left: 0;
+  right: 0;
+  font-size: 16px;
+  letter-spacing: 60px;
+  word-spacing: 40px;
+  line-height: 0;
+  pointer-events: none;
+  animation: wp-fall 12s linear infinite;
+  opacity: 0.8;
+}
+.wp-petals::after {
+  content: "🌸 🌸 🌸 🌸";
+  font-size: 22px;
+  animation-duration: 18s;
+  animation-delay: -6s;
+  letter-spacing: 90px;
+  opacity: 0.6;
+}
+
+/* Drifting stars */
+@keyframes wp-twinkle {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 1; }
+}
+.wp-stars::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(1px 1px at 10% 20%, white 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 30% 60%, white 50%, transparent 51%),
+    radial-gradient(1px 1px at 50% 30%, white 50%, transparent 51%),
+    radial-gradient(2px 2px at 70% 80%, white 50%, transparent 51%),
+    radial-gradient(1px 1px at 90% 40%, white 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 20% 90%, white 50%, transparent 51%),
+    radial-gradient(1px 1px at 80% 10%, white 50%, transparent 51%);
+  animation: wp-twinkle 3s ease-in-out infinite;
+}
+
+/* Soft rain */
+@keyframes wp-rain-drop {
+  0% { transform: translateY(-100%); }
+  100% { transform: translateY(120vh); }
+}
+.wp-rain::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: repeating-linear-gradient(
+    100deg,
+    transparent 0,
+    transparent 8px,
+    hsl(210 40% 80% / 0.3) 8px,
+    hsl(210 40% 80% / 0.3) 9px
+  );
+  animation: wp-rain-drop 0.8s linear infinite;
+}
+
+/* Drifting clouds */
+@keyframes wp-clouds {
+  from { transform: translateX(-20%); }
+  to { transform: translateX(20%); }
+}
+.wp-clouds::before {
+  content: "☁️    ☁️    ☁️";
+  position: absolute;
+  top: 12%;
+  left: -10%;
+  right: -10%;
+  font-size: 48px;
+  letter-spacing: 80px;
+  opacity: 0.7;
+  animation: wp-clouds 30s ease-in-out infinite alternate;
+}
+
+/* Block editor placeholder (contenteditable) */
+[contenteditable="true"]:empty::before {
+  content: attr(data-placeholder);
+  opacity: 0.4;
+  pointer-events: none;
+}

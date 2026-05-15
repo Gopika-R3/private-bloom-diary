@@ -1,0 +1,515 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  DndContext,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  closestCenter,
+  DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  verticalListSortingStrategy,
+  arrayMove,
+  useSortable,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import {
+  GripVertical,
+  Trash2,
+  Plus,
+  ChevronRight,
+  ChevronDown,
+  ImagePlus,
+  X,
+  Smile,
+} from "lucide-react";
+import EmojiPicker, { EmojiStyle, Theme as EmojiTheme } from "emoji-picker-react";
+import { Block, BlockType, newBlock, SLASH_ITEMS } from "@/lib/blocks";
+import { useMediaUpload } from "@/hooks/useMediaUpload";
+import { useTheme } from "@/hooks/useTheme";
+import { toast } from "sonner";
+
+interface Props {
+  blocks: Block[];
+  onChange: (b: Block[]) => void;
+  textClass?: string;
+  fontClass?: string;
+}
+
+const BlockEditor = ({ blocks, onChange, textClass = "", fontClass = "" }: Props) => {
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } })
+  );
+  const [slashOpenFor, setSlashOpenFor] = useState<string | null>(null);
+  const [stickerOpenFor, setStickerOpenFor] = useState<string | null>(null);
+  const { theme } = useTheme();
+
+  const update = (id: string, patch: Partial<Block>) =>
+    onChange(blocks.map((b) => (b.id === id ? { ...b, ...patch } : b)));
+
+  const remove = (id: string) => {
+    const next = blocks.filter((b) => b.id !== id);
+    onChange(next.length ? next : [newBlock("text")]);
+  };
+
+  const insertAfter = (id: string, type: BlockType, partial: Partial<Block> = {}) => {
+    const idx = blocks.findIndex((b) => b.id === id);
+    const block = newBlock(type, partial);
+    const next = [...blocks];
+    next.splice(idx + 1, 0, block);
+    onChange(next);
+    setTimeout(() => {
+      document.querySelector<HTMLElement>(`[data-block="${block.id}"] [contenteditable]`)?.focus();
+    }, 30);
+  };
+
+  const replaceType = (id: string, type: BlockType) => {
+    const old = blocks.find((b) => b.id === id);
+    if (!old) return;
+    update(id, { ...newBlock(type), text: old.text || "" });
+    setSlashOpenFor(null);
+  };
+
+  const onDragEnd = (e: DragEndEvent) => {
+    const { active, over } = e;
+    if (!over || active.id === over.id) return;
+    const oldIdx = blocks.findIndex((b) => b.id === active.id);
+    const newIdx = blocks.findIndex((b) => b.id === over.id);
+    onChange(arrayMove(blocks, oldIdx, newIdx));
+  };
+
+  return (
+    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+      <SortableContext items={blocks.map((b) => b.id)} strategy={verticalListSortingStrategy}>
+        <div className="space-y-1">
+          {blocks.map((b) => (
+            <SortableBlock
+              key={b.id}
+              block={b}
+              textClass={textClass}
+              fontClass={fontClass}
+              update={(patch) => update(b.id, patch)}
+              remove={() => remove(b.id)}
+              insertAfter={(type, partial) => insertAfter(b.id, type, partial)}
+              openSlash={() => setSlashOpenFor(b.id)}
+              isSlashOpen={slashOpenFor === b.id}
+              closeSlash={() => setSlashOpenFor(null)}
+              replaceType={(type) => replaceType(b.id, type)}
+              openSticker={() => setStickerOpenFor(b.id)}
+              isStickerOpen={stickerOpenFor === b.id}
+              closeSticker={() => setStickerOpenFor(null)}
+              emojiTheme={theme === "dark" ? EmojiTheme.DARK : EmojiTheme.LIGHT}
+            />
+          ))}
+          {/* Tail "+" to add a new text block */}
+          <button
+            type="button"
+            onClick={() => {
+              const last = blocks[blocks.length - 1];
+              insertAfter(last.id, "text");
+            }}
+            className={`w-full flex items-center gap-2 px-2 py-2 rounded-lg opacity-40 hover:opacity-100 hover:bg-foreground/5 transition-opacity text-sm ${textClass}`}
+          >
+            <Plus className="w-4 h-4" />
+            Add a block
+          </button>
+        </div>
+      </SortableContext>
+    </DndContext>
+  );
+};
+
+/* ---------------------------------------------------------------- Sortable */
+
+function SortableBlock(props: {
+  block: Block;
+  textClass: string;
+  fontClass: string;
+  update: (p: Partial<Block>) => void;
+  remove: () => void;
+  insertAfter: (type: BlockType, partial?: Partial<Block>) => void;
+  openSlash: () => void;
+  isSlashOpen: boolean;
+  closeSlash: () => void;
+  replaceType: (type: BlockType) => void;
+  openSticker: () => void;
+  isStickerOpen: boolean;
+  closeSticker: () => void;
+  emojiTheme: EmojiTheme;
+}) {
+  const { block } = props;
+  const sortable = useSortable({ id: block.id });
+  const style: React.CSSProperties = {
+    transform: CSS.Transform.toString(sortable.transform),
+    transition: sortable.transition,
+  };
+
+  return (
+    <div
+      ref={sortable.setNodeRef}
+      style={style}
+      data-block={block.id}
+      className={`group relative flex items-start gap-1 ${
+        sortable.isDragging ? "opacity-50" : ""
+      }`}
+    >
+      {/* Drag handle + add */}
+      <div className="flex flex-col items-center pt-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
+        <button
+          type="button"
+          onClick={props.openSlash}
+          className="p-0.5 rounded hover:bg-foreground/10"
+          title="Add block / change type"
+        >
+          <Plus className="w-3.5 h-3.5 opacity-60" />
+        </button>
+        <button
+          type="button"
+          {...sortable.listeners}
+          {...sortable.attributes}
+          className="p-0.5 rounded hover:bg-foreground/10 cursor-grab active:cursor-grabbing"
+          title="Drag to reorder"
+        >
+          <GripVertical className="w-3.5 h-3.5 opacity-60" />
+        </button>
+      </div>
+
+      {/* Block body */}
+      <div className="flex-1 min-w-0 relative">
+        <BlockBody {...props} />
+
+        {/* Slash menu */}
+        {props.isSlashOpen && (
+          <SlashMenu
+            onPick={(t) => {
+              if (!block.text || block.text === "") {
+                props.replaceType(t);
+              } else {
+                props.insertAfter(t);
+                props.closeSlash();
+              }
+            }}
+            onClose={props.closeSlash}
+          />
+        )}
+
+        {/* Sticker / emoji picker */}
+        {props.isStickerOpen && (
+          <div className="absolute z-30 mt-2 left-0 shadow-glow rounded-2xl overflow-hidden">
+            <EmojiPicker
+              theme={props.emojiTheme}
+              emojiStyle={EmojiStyle.NATIVE}
+              width={320}
+              height={380}
+              onEmojiClick={(e) => {
+                props.update({ emoji: e.emoji });
+                props.closeSticker();
+              }}
+            />
+          </div>
+        )}
+      </div>
+
+      {/* Per-block tools */}
+      <button
+        type="button"
+        onClick={props.remove}
+        className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-destructive/10 mt-1"
+        title="Delete block"
+      >
+        <Trash2 className="w-3.5 h-3.5 text-muted-foreground" />
+      </button>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- Body */
+
+function BlockBody(props: {
+  block: Block;
+  textClass: string;
+  fontClass: string;
+  update: (p: Partial<Block>) => void;
+  insertAfter: (type: BlockType, partial?: Partial<Block>) => void;
+  remove: () => void;
+  openSlash: () => void;
+  openSticker: () => void;
+}) {
+  const { block, textClass, fontClass, update, insertAfter, remove, openSlash, openSticker } = props;
+  const ref = useRef<HTMLDivElement>(null);
+  const { uploadMedia, uploading } = useMediaUpload();
+
+  // Sync external text changes (without losing caret on every keystroke).
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (el.innerText !== (block.text || "")) {
+      el.innerText = block.text || "";
+    }
+  }, [block.text]);
+
+  const onKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLDivElement>) => {
+      const el = e.currentTarget;
+      const text = el.innerText;
+
+      // "/" at start of an empty block opens slash menu
+      if (e.key === "/" && text === "") {
+        e.preventDefault();
+        openSlash();
+        return;
+      }
+      // Enter creates a new text block (Shift+Enter = soft break inside)
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        update({ text });
+        // List items continue as same type, otherwise text
+        const continuesAs: BlockType =
+          block.type === "bullet" || block.type === "numbered" || block.type === "todo"
+            ? block.type
+            : "text";
+        insertAfter(continuesAs);
+        return;
+      }
+      // Backspace at empty -> delete this block
+      if (e.key === "Backspace" && text === "") {
+        e.preventDefault();
+        remove();
+        return;
+      }
+    },
+    [block.type, insertAfter, openSlash, remove, update]
+  );
+
+  const onInput = (e: React.FormEvent<HTMLDivElement>) =>
+    update({ text: (e.currentTarget as HTMLDivElement).innerText });
+
+  const handleImageUpload = async (file: File) => {
+    if (file.size > 25 * 1024 * 1024) {
+      toast.error("Image too large (max 25MB)");
+      return;
+    }
+    const r = await uploadMedia(file);
+    if (r) update({ url: r.url });
+  };
+
+  const editable = (
+    extraClass = "",
+    placeholder = "Type or press '/' for blocks"
+  ) => (
+    <div
+      ref={ref}
+      contentEditable
+      suppressContentEditableWarning
+      data-placeholder={placeholder}
+      onInput={onInput}
+      onKeyDown={onKeyDown}
+      className={`outline-none whitespace-pre-wrap break-words ${textClass} ${fontClass} ${extraClass}`}
+    />
+  );
+
+  switch (block.type) {
+    case "h1":
+      return editable("text-3xl font-bold py-1", "Heading 1");
+    case "h2":
+      return editable("text-2xl font-bold py-1", "Heading 2");
+    case "h3":
+      return editable("text-xl font-semibold py-1", "Heading 3");
+    case "quote":
+      return (
+        <div className="border-l-4 border-current/40 pl-4 italic">
+          {editable("py-1", "Quote")}
+        </div>
+      );
+    case "bullet":
+      return (
+        <div className="flex gap-2">
+          <span className={`pt-0.5 ${textClass}`}>•</span>
+          <div className="flex-1">{editable("", "List item")}</div>
+        </div>
+      );
+    case "numbered":
+      return (
+        <div className="flex gap-2">
+          <span className={`pt-0.5 ${textClass} opacity-70`}>1.</span>
+          <div className="flex-1">{editable("", "List item")}</div>
+        </div>
+      );
+    case "todo":
+      return (
+        <div className="flex gap-2 items-start">
+          <input
+            type="checkbox"
+            checked={!!block.checked}
+            onChange={(e) => update({ checked: e.target.checked })}
+            className="mt-1.5 accent-primary"
+          />
+          <div className={`flex-1 ${block.checked ? "line-through opacity-60" : ""}`}>
+            {editable("", "To-do")}
+          </div>
+        </div>
+      );
+    case "toggle":
+      return (
+        <div>
+          <div className="flex gap-1 items-start">
+            <button
+              type="button"
+              onClick={() => update({ open: !block.open })}
+              className="pt-1"
+            >
+              {block.open ? (
+                <ChevronDown className="w-4 h-4" />
+              ) : (
+                <ChevronRight className="w-4 h-4" />
+              )}
+            </button>
+            <div className="flex-1">{editable("font-medium", "Toggle")}</div>
+          </div>
+          {block.open && (
+            <div className={`pl-6 mt-1 text-sm opacity-80 ${textClass}`}>
+              <em className="opacity-50">Empty toggle. Add blocks below.</em>
+            </div>
+          )}
+        </div>
+      );
+    case "callout":
+      return (
+        <div className={`flex gap-3 p-3 rounded-xl bg-foreground/5 border border-foreground/10`}>
+          <button
+            type="button"
+            onClick={openSticker}
+            className="text-2xl leading-none shrink-0 hover:scale-110 transition-transform"
+            title="Change icon"
+          >
+            {block.emoji || "💡"}
+          </button>
+          <div className="flex-1">{editable("", "Type a callout...")}</div>
+        </div>
+      );
+    case "divider":
+      return <hr className="border-current/30 my-2" />;
+    case "image":
+      if (!block.url) {
+        return (
+          <label className="flex items-center justify-center gap-2 p-6 rounded-xl border-2 border-dashed border-current/20 cursor-pointer hover:bg-foreground/5">
+            <input
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) handleImageUpload(f);
+              }}
+            />
+            <ImagePlus className="w-4 h-4" />
+            <span className="text-sm">{uploading ? "Uploading..." : "Click to add an image"}</span>
+          </label>
+        );
+      }
+      return (
+        <div className="relative group/img rounded-xl overflow-hidden">
+          <img src={block.url} alt={block.caption || ""} className="w-full max-h-96 object-cover" />
+          <button
+            type="button"
+            onClick={() => update({ url: undefined })}
+            className="absolute top-2 right-2 p-1.5 rounded-full bg-foreground/60 text-background opacity-0 group-hover/img:opacity-100"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+          <input
+            value={block.caption || ""}
+            onChange={(e) => update({ caption: e.target.value })}
+            placeholder="Add a caption"
+            className={`w-full bg-transparent text-xs italic outline-none mt-1 ${textClass} opacity-70 placeholder:opacity-40`}
+          />
+        </div>
+      );
+    case "sticker": {
+      const sizeCls =
+        block.size === "sm" ? "text-3xl" : block.size === "md" ? "text-5xl" : "text-7xl";
+      return (
+        <button
+          type="button"
+          onClick={openSticker}
+          className={`block ${sizeCls} hover:scale-110 transition-transform`}
+          title="Change sticker"
+        >
+          {block.emoji || "✨"}
+        </button>
+      );
+    }
+    case "gif":
+      return (
+        <div className="p-4 rounded-xl border border-dashed border-current/20 text-center text-sm opacity-70">
+          <Smile className="w-4 h-4 inline mr-1" />
+          GIF search coming soon — connect Tenor in settings
+        </div>
+      );
+    default:
+      return editable();
+  }
+}
+
+/* ---------------------------------------------------------------- Slash menu */
+
+function SlashMenu({
+  onPick,
+  onClose,
+}: {
+  onPick: (t: BlockType) => void;
+  onClose: () => void;
+}) {
+  const [filter, setFilter] = useState("");
+  useEffect(() => {
+    const onDoc = (e: MouseEvent) => {
+      const t = e.target as HTMLElement;
+      if (!t.closest("[data-slash]")) onClose();
+    };
+    document.addEventListener("mousedown", onDoc);
+    return () => document.removeEventListener("mousedown", onDoc);
+  }, [onClose]);
+
+  const items = SLASH_ITEMS.filter(
+    (i) =>
+      i.label.toLowerCase().includes(filter.toLowerCase()) ||
+      i.type.includes(filter.toLowerCase())
+  );
+
+  return (
+    <div
+      data-slash
+      className="absolute z-30 mt-1 w-72 max-h-72 overflow-y-auto rounded-2xl bg-popover border border-border/50 shadow-glow p-2 text-popover-foreground"
+    >
+      <input
+        autoFocus
+        value={filter}
+        onChange={(e) => setFilter(e.target.value)}
+        placeholder="Filter blocks..."
+        className="w-full px-2 py-1 mb-1 text-xs bg-muted/50 rounded-lg outline-none"
+      />
+      {items.map((i) => (
+        <button
+          key={i.type}
+          type="button"
+          onClick={() => onPick(i.type)}
+          className="w-full flex items-center gap-3 px-2 py-1.5 rounded-lg hover:bg-muted text-left"
+        >
+          <span className="w-7 h-7 rounded-md bg-muted flex items-center justify-center text-xs font-mono">
+            {i.icon}
+          </span>
+          <div className="min-w-0">
+            <p className="text-sm font-medium truncate">{i.label}</p>
+            <p className="text-[10px] text-muted-foreground truncate">{i.hint}</p>
+          </div>
+        </button>
+      ))}
+      {items.length === 0 && (
+        <p className="text-xs text-muted-foreground p-3 text-center">No blocks match</p>
+      )}
+    </div>
+  );
+}
+
+export default BlockEditor;

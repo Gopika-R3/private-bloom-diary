@@ -4,6 +4,9 @@ import { useEntries, useDeleteEntry, useToggleFavorite } from "@/hooks/useEntrie
 import { useFolders, useDeleteFolder } from "@/hooks/useFolders";
 import { formatDistanceToNow } from "date-fns";
 import { decodeJournalTags, getTheme, getTemplate } from "@/lib/journalThemes";
+import { getWallpaper } from "@/lib/wallpapers";
+import BlockRenderer from "./journal/BlockRenderer";
+import type { Block } from "@/lib/blocks";
 import JournalComposer from "./JournalComposer";
 import { toast } from "sonner";
 
@@ -146,9 +149,11 @@ const JournalView = () => {
         <div className="space-y-3">
           {visible.map((entry, i) => {
             const decoded = decodeJournalTags(entry.tags);
+            const wallpaper = getWallpaper(decoded.themeId);
             const theme = getTheme(decoded.themeId);
             const template = getTemplate(decoded.templateId);
             const isLetter = decoded.extra.includes("letter");
+            const blocks = (entry as any).blocks as Block[] | null;
 
             return (
               <div
@@ -166,11 +171,18 @@ const JournalView = () => {
                   </div>
                 )}
 
-                <div className={`${theme.paperClass} p-5`}>
+                <div
+                  className={`relative ${wallpaper.surfaceClass} p-5`}
+                  style={wallpaper.surfaceStyle}
+                >
+                  {wallpaper.overlayClass && (
+                    <span className={`wp-overlay ${wallpaper.overlayClass}`} />
+                  )}
+                  <div className="relative z-10">
                   <div className="flex items-start gap-3">
                     <div className="flex-1 min-w-0">
-                      <div className={`flex items-center gap-1.5 text-[10px] ${theme.textClass} opacity-70 mb-1.5`}>
-                        <span>{theme.emoji}</span>
+                      <div className={`flex items-center gap-1.5 text-[10px] ${wallpaper.textClass} opacity-70 mb-1.5`}>
+                        <span>{wallpaper.emoji}</span>
                         <span>·</span>
                         <span>{template.emoji} {template.name}</span>
                         {isLetter && (
@@ -182,15 +194,24 @@ const JournalView = () => {
                         )}
                       </div>
                       {entry.title && (
-                        <h3 className={`${theme.fontClass} font-bold ${theme.textClass} text-lg mb-1 leading-tight`}>
+                        <h3 className={`${wallpaper.fontClass} font-bold ${wallpaper.textClass} text-lg mb-1 leading-tight`}>
                           {entry.title}
                         </h3>
                       )}
-                      <p className={`text-sm ${theme.fontClass} ${theme.textClass} leading-relaxed whitespace-pre-wrap line-clamp-6`}>
-                        {entry.content}
-                      </p>
+                      {blocks && blocks.length > 0 ? (
+                        <BlockRenderer
+                          blocks={blocks}
+                          textClass={wallpaper.textClass}
+                          fontClass={wallpaper.fontClass}
+                          compact
+                        />
+                      ) : (
+                        <p className={`text-sm ${wallpaper.fontClass} ${wallpaper.textClass} leading-relaxed whitespace-pre-wrap line-clamp-6`}>
+                          {entry.content}
+                        </p>
+                      )}
                       <div className="flex items-center gap-2 mt-3 flex-wrap">
-                        <span className={`text-[10px] ${theme.textClass} opacity-60`}>
+                        <span className={`text-[10px] ${wallpaper.textClass} opacity-60`}>
                           {formatDistanceToNow(new Date(entry.created_at), { addSuffix: true })}
                         </span>
                         {entry.is_shared && (
@@ -203,15 +224,16 @@ const JournalView = () => {
                         onClick={() => toggleFavorite.mutate({ id: entry.id, isFavorite: !entry.is_favorite })}
                         className="p-1.5 rounded-lg hover:bg-background/40"
                       >
-                        <Star className={`w-3.5 h-3.5 ${entry.is_favorite ? "text-amber-500 fill-amber-500" : `${theme.textClass} opacity-50`}`} />
+                        <Star className={`w-3.5 h-3.5 ${entry.is_favorite ? "text-amber-500 fill-amber-500" : `${wallpaper.textClass} opacity-50`}`} />
                       </button>
                       <button
                         onClick={() => deleteEntry.mutate(entry.id)}
                         className="opacity-0 group-hover:opacity-100 p-1.5 rounded-lg hover:bg-destructive/10"
                       >
-                        <Trash2 className={`w-3.5 h-3.5 ${theme.textClass} opacity-60`} />
+                        <Trash2 className={`w-3.5 h-3.5 ${wallpaper.textClass} opacity-60`} />
                       </button>
                     </div>
+                  </div>
                   </div>
                 </div>
               </div>
