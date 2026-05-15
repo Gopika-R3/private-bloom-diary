@@ -128,28 +128,24 @@ export const CHAT_THEMES: ChatTheme[] = [
 export const getChatTheme = (id?: string | null): ChatTheme =>
   CHAT_THEMES.find((t) => t.id === id) || CHAT_THEMES[0];
 
-// --- Tenor (free, no key needed for the public preview API) ---
-// Tenor v2 supports a public `client_key` flow; for a no-account demo we use the unauth endpoint.
-const TENOR_KEY = "AIzaSyCYAFn8Q3PalwRuZWoFI1ouBBs9SuSuDaY"; // public Tenor v2 demo key
-const TENOR_CLIENT = "soulspace";
+// --- Tenor proxied via our edge function (TENOR_API_KEY lives server-side) ---
 
 export type TenorGif = { id: string; preview: string; full: string; alt: string };
 
 export const searchGifs = async (query: string, limit = 24): Promise<TenorGif[]> => {
-  const q = query.trim();
-  const url = q
-    ? `https://tenor.googleapis.com/v2/search?q=${encodeURIComponent(q)}&key=${TENOR_KEY}&client_key=${TENOR_CLIENT}&limit=${limit}&media_filter=tinygif,gif&contentfilter=high`
-    : `https://tenor.googleapis.com/v2/featured?key=${TENOR_KEY}&client_key=${TENOR_CLIENT}&limit=${limit}&media_filter=tinygif,gif&contentfilter=high`;
   try {
-    const res = await fetch(url);
+    const env = (import.meta as any).env || {};
+    const projectRef = env.VITE_SUPABASE_PROJECT_ID || "";
+    const base = env.VITE_SUPABASE_URL || (projectRef ? `https://${projectRef}.supabase.co` : "");
+    const anon = env.VITE_SUPABASE_PUBLISHABLE_KEY || "";
+    if (!base) return [];
+    const url = `${base}/functions/v1/tenor-search?q=${encodeURIComponent(query.trim())}&limit=${limit}`;
+    const res = await fetch(url, {
+      headers: anon ? { Authorization: `Bearer ${anon}`, apikey: anon } : {},
+    });
     if (!res.ok) return [];
     const json = await res.json();
-    return ((json.results as any[]) || []).map((r) => ({
-      id: r.id,
-      preview: r.media_formats?.tinygif?.url || r.media_formats?.gif?.url,
-      full: r.media_formats?.gif?.url || r.media_formats?.tinygif?.url,
-      alt: r.content_description || "GIF",
-    }));
+    return (json.results as TenorGif[]) || [];
   } catch {
     return [];
   }
