@@ -23,6 +23,9 @@ export type Message = {
   media_url: string | null;
   reply_to_story_id: string | null;
   created_at: string;
+  kind?: string;
+  viewed_by?: string[];
+  media_type?: string | null;
 };
 
 export const useConversations = () => {
@@ -134,13 +137,23 @@ export const useSendMessage = () => {
   const { user } = useAuth();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (input: { conversation_id: string; content: string; reply_to_story_id?: string }) => {
+    mutationFn: async (input: {
+      conversation_id: string;
+      content?: string;
+      reply_to_story_id?: string;
+      kind?: "text" | "voice" | "snap" | "gif" | "sticker";
+      media_url?: string;
+      media_type?: string;
+    }) => {
       if (!user) throw new Error("Not signed in");
       const { error } = await supabase.from("messages").insert({
         conversation_id: input.conversation_id,
         sender_id: user.id,
-        content: input.content,
+        content: input.content ?? null,
         reply_to_story_id: input.reply_to_story_id,
+        kind: input.kind ?? "text",
+        media_url: input.media_url ?? null,
+        media_type: input.media_type ?? null,
       });
       if (error) throw error;
       // Bump conversation updated_at
@@ -149,6 +162,24 @@ export const useSendMessage = () => {
     onSuccess: (_d, vars) => {
       qc.invalidateQueries({ queryKey: ["messages", vars.conversation_id] });
       qc.invalidateQueries({ queryKey: ["conversations"] });
+      qc.invalidateQueries({ queryKey: ["friend-streak", vars.conversation_id] });
+    },
+  });
+};
+
+/** Mark a snap as viewed by current user (appends to viewed_by uuid[]) */
+export const useMarkSnapViewed = () => {
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { id: string; conversation_id: string; viewed_by: string[] }) => {
+      if (!user) return;
+      if (input.viewed_by.includes(user.id)) return;
+      const next = [...input.viewed_by, user.id];
+      await supabase.from("messages").update({ viewed_by: next }).eq("id", input.id);
+    },
+    onSuccess: (_d, vars) => {
+      qc.invalidateQueries({ queryKey: ["messages", vars.conversation_id] });
     },
   });
 };
