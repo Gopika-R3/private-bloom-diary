@@ -7,7 +7,7 @@ import { ensureTemplateFolder } from "@/hooks/useFolders";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { z } from "zod";
-import BlockEditor from "./journal/BlockEditor";
+import BlockEditor, { BlockToolbar } from "./journal/BlockEditor";
 import WallpaperPicker from "./journal/WallpaperPicker";
 import { Block, blocksToPlainText, emptyDoc } from "@/lib/blocks";
 
@@ -214,7 +214,9 @@ const JournalComposer = ({
 
       {/* Footer (write step only) */}
       {step === "write" && (
-        <div className="border-t border-border/40 bg-background px-4 py-3 flex items-center gap-2 shrink-0">
+        <div className="border-t border-border/40 bg-background px-4 pt-2 pb-3 shrink-0 space-y-2">
+          <BlockToolbar blocks={blocks} onChange={setBlocks} />
+          <div className="flex items-center gap-2">
           <button
             onClick={() => setIsShared((s) => !s)}
             className={`flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-full transition-colors ${isShared ? "bg-sage text-secondary-foreground" : "text-muted-foreground hover:text-foreground"}`}
@@ -231,6 +233,7 @@ const JournalComposer = ({
             {createEntry.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
             {isLetter ? "Send letter" : "Save"}
           </button>
+          </div>
         </div>
       )}
     </div>
