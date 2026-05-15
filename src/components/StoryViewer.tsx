@@ -3,6 +3,7 @@ import { X, Trash2 } from "lucide-react";
 import { Story, useDeleteStory, useMarkStoryViewed } from "@/hooks/useStories";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
+import { SignedImg, SignedVideo } from "./SignedMedia";
 
 const DURATION = 5000; // ms per story
 
@@ -110,9 +111,9 @@ const StoryViewer = ({
 
       <div className="flex-1 relative flex items-center justify-center">
         {story.media_type === "video" ? (
-          <video key={story.id} src={story.media_url} className="max-h-full max-w-full" autoPlay muted playsInline />
+          <SignedVideo key={story.id} src={story.media_url} className="max-h-full max-w-full" autoPlay muted playsInline />
         ) : (
-          <img key={story.id} src={story.media_url} alt="" className="max-h-full max-w-full object-contain" />
+          <SignedImg key={story.id} src={story.media_url} alt="" className="max-h-full max-w-full object-contain" />
         )}
         {story.caption && (
           <p className="absolute bottom-8 left-4 right-4 text-white text-center text-base font-medium px-4 py-2 bg-black/40 rounded-2xl backdrop-blur">

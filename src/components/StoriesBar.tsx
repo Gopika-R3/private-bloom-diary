@@ -4,6 +4,7 @@ import { useStories, useMyViewedStoryIds, groupStoriesByUser } from "@/hooks/use
 import { useAuth } from "@/hooks/useAuth";
 import StoryComposer from "./StoryComposer";
 import StoryViewer from "./StoryViewer";
+import { SignedImg } from "./SignedMedia";
 
 const StoriesBar = () => {
   const { data: stories } = useStories();
@@ -55,7 +56,7 @@ const StoriesBar = () => {
                 <div className="w-full h-full rounded-full bg-card p-[2px]">
                   <div className="w-full h-full rounded-full overflow-hidden gradient-sunset flex items-center justify-center text-primary-foreground text-lg font-semibold">
                     {g.stories[0].media_type === "image" ? (
-                      <img src={g.stories[0].media_url} alt="" className="w-full h-full object-cover" />
+                      <SignedImg src={g.stories[0].media_url} alt="" className="w-full h-full object-cover" />
                     ) : (
                       g.display_name[0]?.toUpperCase()
                     )}

@@ -10,6 +10,8 @@ import {
 import { useMediaUpload } from "@/hooks/useMediaUpload";
 import { formatDistanceToNow } from "date-fns";
 import { toast } from "sonner";
+import { SignedImg, SignedVideo } from "./SignedMedia";
+import { getSignedMediaUrl } from "@/hooks/useSignedMedia";
 
 const typeEmoji: Record<string, string> = {
   stories: "📖", thoughts: "💭", mood: "🌈", quotes: "✨",
@@ -183,7 +185,7 @@ const GalleryView = () => {
                 </p>
               </div>
               {entry.media_url && entry.media_type === "image" && (
-                <img src={entry.media_url} alt="" className="w-12 h-12 rounded-lg object-cover" />
+                <SignedImg src={entry.media_url} alt="" className="w-12 h-12 rounded-lg object-cover" />
               )}
             </div>
           ))}
@@ -231,13 +233,13 @@ const GalleryView = () => {
               >
                 {first?.type === "video" ? (
                   <>
-                    <video src={first.url} className="w-full h-full object-cover" />
+                    <SignedVideo src={first.url} className="w-full h-full object-cover" />
                     <div className="absolute inset-0 flex items-center justify-center bg-foreground/20">
                       <Play className="w-8 h-8 text-background fill-background/80" />
                     </div>
                   </>
                 ) : first?.type === "image" ? (
-                  <img src={first.url} alt="" className="w-full h-full object-cover" />
+                  <SignedImg src={first.url} alt="" className="w-full h-full object-cover" />
                 ) : first ? (
                   <div className="h-full flex flex-col items-center justify-center gap-1 p-2 text-center">
                     <FileText className="w-7 h-7 text-primary/70" />
@@ -284,15 +286,17 @@ const GalleryView = () => {
             {currentMedia ? (
               <div className="relative">
                 {currentMedia.type === "video" ? (
-                  <video src={currentMedia.url} className="w-full rounded-2xl max-h-[60vh]" controls autoPlay />
+                  <SignedVideo src={currentMedia.url} className="w-full rounded-2xl max-h-[60vh]" controls autoPlay />
                 ) : currentMedia.type === "image" ? (
-                  <img src={currentMedia.url} alt="" className="w-full rounded-2xl max-h-[60vh] object-contain bg-foreground/40" />
+                  <SignedImg src={currentMedia.url} alt="" className="w-full rounded-2xl max-h-[60vh] object-contain bg-foreground/40" />
                 ) : (
-                  <a
-                    href={currentMedia.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-3 p-5 rounded-2xl bg-background/90 hover:bg-background"
+                  <button
+                    onClick={async () => {
+                      const u = await getSignedMediaUrl(currentMedia.url);
+                      if (u) window.open(u, "_blank", "noopener,noreferrer");
+                      else toast.error("Could not open file");
+                    }}
+                    className="w-full flex items-center gap-3 p-5 rounded-2xl bg-background/90 hover:bg-background text-left"
                   >
                     <FileText className="w-8 h-8 text-primary" />
                     <div className="min-w-0 flex-1">
@@ -300,7 +304,7 @@ const GalleryView = () => {
                       <p className="text-xs text-muted-foreground">{currentMedia.mimeType || "Tap to open"}</p>
                     </div>
                     <Download className="w-4 h-4 text-muted-foreground" />
-                  </a>
+                  </button>
                 )}
                 {lightboxMedia.length > 1 && (
                   <>
@@ -430,10 +434,10 @@ const GalleryView = () => {
                 {pendingMedia.map((m, i) => (
                   <div key={i} className="relative aspect-square rounded-xl overflow-hidden bg-muted">
                     {m.type === "image" ? (
-                      <img src={m.url} alt="" className="w-full h-full object-cover" />
+                      <SignedImg src={m.url} alt="" className="w-full h-full object-cover" />
                     ) : m.type === "video" ? (
                       <>
-                        <video src={m.url} className="w-full h-full object-cover" />
+                        <SignedVideo src={m.url} className="w-full h-full object-cover" />
                         <Play className="absolute inset-0 m-auto w-6 h-6 text-background drop-shadow" />
                       </>
                     ) : (

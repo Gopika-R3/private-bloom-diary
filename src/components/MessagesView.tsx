@@ -12,6 +12,8 @@ import { formatDistanceToNow } from "date-fns";
 import { toast } from "sonner";
 import ChatExtras from "./ChatExtras";
 import VoiceRecorder from "./VoiceRecorder";
+import { SignedImg, SignedVideo } from "./SignedMedia";
+import { useSignedMediaUrl } from "@/hooks/useSignedMedia";
 
 const MessagesView = () => {
   const { data: conversations } = useConversations();
@@ -278,11 +280,10 @@ const ChatView = ({ conversationId, conversation, onBack }: {
       const { supabase } = await import("@/integrations/supabase/client");
       const { error: upErr } = await supabase.storage.from("media").upload(path, file);
       if (upErr) throw upErr;
-      const { data: pub } = supabase.storage.from("media").getPublicUrl(path);
       await send.mutateAsync({
         conversation_id: conversationId,
         kind: "voice",
-        media_url: pub.publicUrl,
+        media_url: path,
         media_type: "audio",
         content: `🎙️ ${durationSec}s`,
       });
@@ -383,7 +384,8 @@ const ChatView = ({ conversationId, conversation, onBack }: {
                 ) : isStickerMsg ? (
                   <div className="text-7xl px-2 py-1">{stickerEmoji}</div>
                 ) : isGifMsg ? (
-                  <img src={m.media_url || m.content!} alt="GIF" className="rounded-2xl max-w-full max-h-64 shadow-soft" />
+                  // GIFs come from external Giphy/Tenor URLs, not our private bucket
+                  <img src={m.content!} alt="GIF" className="rounded-2xl max-w-full max-h-64 shadow-soft" />
                 ) : (
                   <div className={`px-3.5 py-2 rounded-2xl text-sm whitespace-pre-wrap leading-relaxed ${
                     mine ? `${theme.bubbleMineClass} rounded-br-md` : `${theme.bubbleTheirsClass} rounded-bl-md`
@@ -475,6 +477,7 @@ const ChatView = ({ conversationId, conversation, onBack }: {
 const VoiceBubble = ({ url, mine, themeBubble, duration }: { url: string; mine: boolean; themeBubble: string; duration: string }) => {
   const audioRef = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
+  const signed = useSignedMediaUrl(url);
   const toggle = () => {
     const a = audioRef.current;
     if (!a) return;
@@ -496,7 +499,7 @@ const VoiceBubble = ({ url, mine, themeBubble, duration }: { url: string; mine: 
         ))}
       </div>
       <span className="text-[10px] opacity-70">{duration}</span>
-      <audio ref={audioRef} src={url} onEnded={() => setPlaying(false)} preload="metadata" />
+      <audio ref={audioRef} src={signed} onEnded={() => setPlaying(false)} preload="metadata" />
     </div>
   );
 };
@@ -528,9 +531,9 @@ const SnapBubble = ({ msg, mine, onView }: { msg: any; mine: boolean; onView: ()
     return (
       <div className="fixed inset-0 z-[70] bg-black flex items-center justify-center" onClick={() => setOpen(false)}>
         {msg.media_type === "video" ? (
-          <video src={msg.media_url} className="max-h-full max-w-full" autoPlay onEnded={() => setOpen(false)} />
+          <SignedVideo src={msg.media_url} className="max-h-full max-w-full" autoPlay onEnded={() => setOpen(false)} />
         ) : (
-          <img src={msg.media_url} alt="" className="max-h-full max-w-full object-contain" />
+          <SignedImg src={msg.media_url} alt="" className="max-h-full max-w-full object-contain" />
         )}
         <p className="absolute top-4 left-4 text-white text-xs bg-black/40 px-3 py-1 rounded-full">Tap anywhere to close · vanishes after</p>
       </div>
