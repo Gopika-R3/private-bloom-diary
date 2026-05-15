@@ -28,6 +28,7 @@ import EmojiPicker, { EmojiStyle, Theme as EmojiTheme } from "emoji-picker-react
 import { Block, BlockType, newBlock, SLASH_ITEMS } from "@/lib/blocks";
 import { useMediaUpload } from "@/hooks/useMediaUpload";
 import { useTheme } from "@/hooks/useTheme";
+import { searchGifs, TenorGif } from "@/lib/chatExtras";
 import { toast } from "sonner";
 
 interface Props {
@@ -337,10 +338,7 @@ function BlockBody(props: {
     if (r) update({ url: r.url });
   };
 
-  const editable = (
-    extraClass = "",
-    placeholder = "Type or press '/' for blocks"
-  ) => (
+  const editable = (extraClass = "", placeholder = "Start writing...") => (
     <div
       ref={ref}
       contentEditable
@@ -485,10 +483,13 @@ function BlockBody(props: {
     }
     case "gif":
       return (
-        <div className="p-4 rounded-xl border border-dashed border-current/20 text-center text-sm opacity-70">
-          <Smile className="w-4 h-4 inline mr-1" />
-          GIF search coming soon — connect Tenor in settings
-        </div>
+        <GifBlock
+          url={block.url}
+          previewUrl={block.previewUrl}
+          caption={block.caption}
+          textClass={textClass}
+          update={update}
+        />
       );
     default:
       return editable();
