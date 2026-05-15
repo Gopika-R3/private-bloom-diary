@@ -187,3 +187,19 @@
 .animate-pulse-soft {
   animation: pulse-soft 3s ease-in-out infinite;
 }
+
+/* Hide horizontal scrollbar (used by StoriesBar) */
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* Page transition — applied to active tab content */
+@keyframes tab-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.animate-tab-in { animation: tab-in 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
+
+/* Story ring shimmer */
+@keyframes ring-spin {
+  to { transform: rotate(360deg); }
+}

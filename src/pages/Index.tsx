@@ -18,6 +18,8 @@ import DailyQuests from "@/components/DailyQuests";
 import { useOnThisDay } from "@/hooks/useEntries";
 import { usePresenceHeartbeat } from "@/hooks/usePresence";
 import { useCircleMessageNotifier } from "@/hooks/useMessaging";
+import StoriesBar from "@/components/StoriesBar";
+import MoodPlaylistWidget from "@/components/MoodPlaylistWidget";
 
 const Index = () => {
   const [activeTab, setActiveTab] = useState("home");
@@ -45,6 +47,7 @@ const Index = () => {
       />
 
       <div className="relative z-10 max-w-lg mx-auto px-5 pt-8 pb-28">
+        <div key={activeTab} className="animate-tab-in">
         {activeTab === "home" && (
           <>
             <div className="flex items-start justify-between">
@@ -58,8 +61,17 @@ const Index = () => {
               </button>
             </div>
 
+            {/* Stories — friends' 24h moments */}
+            <div className="mt-5">
+              <StoriesBar />
+            </div>
+
             <div className="mt-5">
               <DailyQuote />
+            </div>
+
+            <div className="mt-5">
+              <MoodPlaylistWidget />
             </div>
 
             <div className="mt-5">
@@ -153,6 +165,7 @@ const Index = () => {
         {activeTab === "journal" && <JournalView />}
         {activeTab === "goals" && <GoalsView />}
         {activeTab === "messages" && <MessagesView />}
+        </div>
       </div>
 
       <BottomNav activeTab={activeTab} onTabChange={handleTabChange} onAdd={() => setComposer("journal")} />
