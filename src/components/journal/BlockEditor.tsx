@@ -133,6 +133,8 @@ export function BlockToolbar({
   blocks: Block[];
   onChange: (b: Block[]) => void;
 }) {
+  const [emojiOpen, setEmojiOpen] = useState(false);
+  const { theme } = useTheme();
   const insert = (type: BlockType) => {
     const last = blocks[blocks.length - 1];
     // If the last block is empty text, replace it; otherwise append.
@@ -149,20 +151,65 @@ export function BlockToolbar({
     }, 30);
   };
 
+  const insertEmoji = (emoji: string) => {
+    // Append emoji to the last text-like block, or create a new text block.
+    const idx = [...blocks]
+      .map((b, i) => ({ b, i }))
+      .reverse()
+      .find(({ b }) =>
+        ["text", "h1", "h2", "h3", "bullet", "numbered", "todo", "toggle", "quote", "callout"].includes(
+          b.type
+        )
+      );
+    if (idx) {
+      const next = blocks.map((b, i) =>
+        i === idx.i ? { ...b, text: (b.text || "") + emoji } : b
+      );
+      onChange(next);
+    } else {
+      onChange([...blocks, newBlock("text", { text: emoji })]);
+    }
+  };
+
   return (
-    <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-hide -mx-1 px-1">
-      {SLASH_ITEMS.map((i) => (
+    <div className="relative">
+      <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-hide -mx-1 px-1">
         <button
-          key={i.type}
           type="button"
-          onClick={() => insert(i.type)}
-          title={i.label}
+          onClick={() => setEmojiOpen((o) => !o)}
+          title="Insert emoji"
           className="shrink-0 min-w-[2.25rem] h-9 px-2 rounded-xl bg-background/70 backdrop-blur border border-border/50 hover:bg-primary hover:text-primary-foreground hover:border-primary transition-colors flex items-center gap-1.5 text-xs font-medium text-foreground"
         >
-          <span className="font-mono text-[11px]">{i.icon}</span>
-          <span className="hidden sm:inline">{i.label}</span>
+          <Smile className="w-3.5 h-3.5" />
+          <span className="hidden sm:inline">Emoji</span>
         </button>
-      ))}
+        {SLASH_ITEMS.map((i) => (
+          <button
+            key={i.type}
+            type="button"
+            onClick={() => insert(i.type)}
+            title={i.label}
+            className="shrink-0 min-w-[2.25rem] h-9 px-2 rounded-xl bg-background/70 backdrop-blur border border-border/50 hover:bg-primary hover:text-primary-foreground hover:border-primary transition-colors flex items-center gap-1.5 text-xs font-medium text-foreground"
+          >
+            <span className="font-mono text-[11px]">{i.icon}</span>
+            <span className="hidden sm:inline">{i.label}</span>
+          </button>
+        ))}
+      </div>
+      {emojiOpen && (
+        <div className="absolute bottom-full mb-2 left-0 z-40 shadow-glow rounded-2xl overflow-hidden">
+          <EmojiPicker
+            theme={theme === "dark" ? EmojiTheme.DARK : EmojiTheme.LIGHT}
+            emojiStyle={EmojiStyle.NATIVE}
+            width={320}
+            height={380}
+            onEmojiClick={(e) => {
+              insertEmoji(e.emoji);
+              setEmojiOpen(false);
+            }}
+          />
+        </div>
+      )}
     </div>
   );
 }
