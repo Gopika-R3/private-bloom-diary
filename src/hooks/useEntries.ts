@@ -254,6 +254,34 @@ export const useDeleteEntry = () => {
   });
 };
 
+export const useUpdateEntry = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      id,
+      folderId,
+      tags,
+    }: {
+      id: string;
+      folderId?: string | null;
+      tags?: string[] | null;
+    }) => {
+      const patch: Database["public"]["Tables"]["journal_entries"]["Update"] = {};
+      if (folderId !== undefined) patch.folder_id = folderId;
+      if (tags !== undefined) patch.tags = tags;
+      const { error } = await supabase
+        .from("journal_entries")
+        .update(patch)
+        .eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["entries"] });
+      queryClient.invalidateQueries({ queryKey: ["folder-entries"] });
+    },
+  });
+};
+
 export const useSearchEntries = (searchTerm: string) => {
   const { user } = useAuth();
 

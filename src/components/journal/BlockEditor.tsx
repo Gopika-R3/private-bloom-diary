@@ -120,6 +120,49 @@ const BlockEditor = ({ blocks, onChange, textClass = "", fontClass = "" }: Props
   );
 };
 
+/* ---------------------------------------------------------------- Bottom toolbar */
+
+export function BlockToolbar({
+  blocks,
+  onChange,
+}: {
+  blocks: Block[];
+  onChange: (b: Block[]) => void;
+}) {
+  const insert = (type: BlockType) => {
+    const last = blocks[blocks.length - 1];
+    // If the last block is empty text, replace it; otherwise append.
+    if (last && last.type === "text" && !last.text) {
+      const next = [...blocks];
+      next[next.length - 1] = newBlock(type, { id: last.id });
+      onChange(next);
+    } else {
+      onChange([...blocks, newBlock(type)]);
+    }
+    setTimeout(() => {
+      const all = document.querySelectorAll<HTMLElement>("[data-block] [contenteditable]");
+      all[all.length - 1]?.focus();
+    }, 30);
+  };
+
+  return (
+    <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-hide -mx-1 px-1">
+      {SLASH_ITEMS.map((i) => (
+        <button
+          key={i.type}
+          type="button"
+          onClick={() => insert(i.type)}
+          title={i.label}
+          className="shrink-0 min-w-[2.25rem] h-9 px-2 rounded-xl bg-background/70 backdrop-blur border border-border/50 hover:bg-primary hover:text-primary-foreground hover:border-primary transition-colors flex items-center gap-1.5 text-xs font-medium text-foreground"
+        >
+          <span className="font-mono text-[11px]">{i.icon}</span>
+          <span className="hidden sm:inline">{i.label}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /* ---------------------------------------------------------------- Sortable */
 
 function SortableBlock(props: {
