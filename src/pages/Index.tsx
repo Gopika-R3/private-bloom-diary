@@ -19,7 +19,6 @@ import { useOnThisDay } from "@/hooks/useEntries";
 import { usePresenceHeartbeat } from "@/hooks/usePresence";
 import { useCircleMessageNotifier } from "@/hooks/useMessaging";
 import StoriesBar from "@/components/StoriesBar";
-import MoodPlaylistWidget from "@/components/MoodPlaylistWidget";
 import LettersView from "@/components/LettersView";
 
 const Index = () => {
@@ -69,10 +68,6 @@ const Index = () => {
 
             <div className="mt-5">
               <DailyQuote />
-            </div>
-
-            <div className="mt-5">
-              <MoodPlaylistWidget />
             </div>
 
             <div className="mt-5">
