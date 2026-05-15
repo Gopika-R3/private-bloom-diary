@@ -179,7 +179,9 @@ const Index = () => {
 
       {showSearch && <SearchView onClose={() => setShowSearch(false)} />}
 
-      {moreView && (
+      {moreView === "letters" && <LettersView onClose={() => setMoreView(null)} />}
+
+      {moreView && moreView !== "letters" && (
         <div className="fixed inset-0 z-40 bg-background overflow-y-auto">
           <div className="max-w-lg mx-auto px-5 pt-6 pb-28">
             <button
