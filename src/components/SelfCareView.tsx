@@ -1,5 +1,8 @@
-import { Heart, Moon, Sun, Cloud, Flower2, Flame, TrendingUp } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Heart, Moon, Sun, Cloud, Flower2, Flame, TrendingUp, X } from "lucide-react";
 import { useStreak, useMoodStats } from "@/hooks/useEntries";
+import JournalComposer from "./JournalComposer";
+import { burstConfetti } from "@/lib/confetti";
 
 const affirmations = [
   "You are enough, exactly as you are 🌸",
@@ -18,6 +21,15 @@ const SelfCareView = () => {
   const randomAffirmation = affirmations[Math.floor(Math.random() * affirmations.length)];
   const { data: streak } = useStreak();
   const { data: moodData } = useMoodStats();
+  const [composerTemplate, setComposerTemplate] = useState<string | null>(null);
+  const [breathingOpen, setBreathingOpen] = useState(false);
+  const [breathIndex, setBreathIndex] = useState(0);
+
+  useEffect(() => {
+    if (!breathingOpen) return;
+    const id = window.setInterval(() => setBreathIndex((i) => (i + 1) % breathingSteps.length), 4000);
+    return () => window.clearInterval(id);
+  }, [breathingOpen]);
 
   const topMoods = moodData?.moodCounts
     ? Object.entries(moodData.moodCounts)
@@ -58,13 +70,14 @@ const SelfCareView = () => {
       {/* Quick actions */}
       <div className="grid grid-cols-2 gap-3">
         {[
-          { icon: Sun, label: "Morning Check-in", color: "bg-warm-glow", emoji: "🌅" },
-          { icon: Moon, label: "Night Reflection", color: "bg-lavender", emoji: "🌙" },
-          { icon: Heart, label: "Gratitude", color: "bg-blush", emoji: "🙏" },
-          { icon: Cloud, label: "Breathing", color: "bg-sky", emoji: "🌬️" },
+          { icon: Sun, label: "Morning Check-in", color: "bg-warm-glow", emoji: "🌅", action: () => setComposerTemplate("reflection") },
+          { icon: Moon, label: "Night Reflection", color: "bg-lavender", emoji: "🌙", action: () => setComposerTemplate("reflection") },
+          { icon: Heart, label: "Gratitude", color: "bg-blush", emoji: "🙏", action: () => setComposerTemplate("gratitude") },
+          { icon: Cloud, label: "Breathing", color: "bg-sky", emoji: "🌬️", action: () => { setBreathingOpen(true); setBreathIndex(0); } },
         ].map((item) => (
           <button
             key={item.label}
+            onClick={item.action}
             className={`${item.color} p-5 rounded-2xl text-left 
               hover:shadow-soft hover:scale-[1.02] transition-all duration-300 space-y-2`}
           >
@@ -119,6 +132,30 @@ const SelfCareView = () => {
           <div className="h-full w-3/5 rounded-full gradient-calm transition-all duration-1000" />
         </div>
       </div>
+
+      <JournalComposer
+        isOpen={composerTemplate !== null}
+        onClose={() => { setComposerTemplate(null); burstConfetti(); }}
+        initialTemplate={composerTemplate || undefined}
+        variant="journal"
+      />
+
+      {breathingOpen && (
+        <div className="fixed inset-0 z-50 bg-background/95 backdrop-blur-xl flex items-center justify-center p-6">
+          <button onClick={() => setBreathingOpen(false)} className="absolute top-5 right-5 p-2 rounded-full hover:bg-muted">
+            <X className="w-5 h-5 text-foreground" />
+          </button>
+          <div className="text-center space-y-8">
+            <div className={`mx-auto w-44 h-44 rounded-full gradient-calm shadow-glow flex items-center justify-center transition-transform duration-[4000ms] ${breathIndex === 0 ? "scale-125" : breathIndex === 2 ? "scale-75" : "scale-100"}`}>
+              <Cloud className="w-14 h-14 text-foreground" />
+            </div>
+            <div>
+              <p className="font-display text-3xl font-bold text-foreground">{breathingSteps[breathIndex]}</p>
+              <p className="text-sm text-muted-foreground mt-2">4 seconds each · tap close when you feel calmer</p>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
