@@ -531,9 +531,9 @@ const SnapBubble = ({ msg, mine, onView }: { msg: any; mine: boolean; onView: ()
     return (
       <div className="fixed inset-0 z-[70] bg-black flex items-center justify-center" onClick={() => setOpen(false)}>
         {msg.media_type === "video" ? (
-          <video src={msg.media_url} className="max-h-full max-w-full" autoPlay onEnded={() => setOpen(false)} />
+          <SignedVideo src={msg.media_url} className="max-h-full max-w-full" autoPlay onEnded={() => setOpen(false)} />
         ) : (
-          <img src={msg.media_url} alt="" className="max-h-full max-w-full object-contain" />
+          <SignedImg src={msg.media_url} alt="" className="max-h-full max-w-full object-contain" />
         )}
         <p className="absolute top-4 left-4 text-white text-xs bg-black/40 px-3 py-1 rounded-full">Tap anywhere to close · vanishes after</p>
       </div>
