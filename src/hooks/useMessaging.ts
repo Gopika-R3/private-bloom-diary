@@ -167,6 +167,41 @@ export const useSendMessage = () => {
   });
 };
 
+export const useShareAboutToFriend = () => {
+  const { user } = useAuth();
+  const openDM = useOpenDM();
+  const send = useSendMessage();
+
+  return useMutation({
+    mutationFn: async (friendUserId: string) => {
+      if (!user) throw new Error("Not signed in");
+      const { data: profile, error } = await supabase
+        .from("profiles")
+        .select("display_name, bio, profile_answers")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      if (error) throw error;
+
+      const answers = (profile?.profile_answers as Record<string, string>) || {};
+      const answerLines = Object.entries(answers)
+        .filter(([, value]) => value?.trim())
+        .slice(0, 12)
+        .map(([key, value]) => `• ${key.replaceAll("_", " ")}: ${value}`);
+      const content = [
+        `💫 About ${profile?.display_name || "me"}`,
+        profile?.bio ? `“${profile.bio}”` : "",
+        ...answerLines,
+      ]
+        .filter(Boolean)
+        .join("\n");
+
+      const conversationId = await openDM.mutateAsync(friendUserId);
+      await send.mutateAsync({ conversation_id: conversationId, content });
+      return conversationId;
+    },
+  });
+};
+
 /** Mark a snap as viewed by current user (appends to viewed_by uuid[]) */
 export const useMarkSnapViewed = () => {
   const { user } = useAuth();
