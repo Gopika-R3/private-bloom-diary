@@ -266,7 +266,7 @@ export const useUpdateEntry = () => {
       folderId?: string | null;
       tags?: string[] | null;
     }) => {
-      const patch: Record<string, unknown> = {};
+      const patch: Database["public"]["Tables"]["journal_entries"]["Update"] = {};
       if (folderId !== undefined) patch.folder_id = folderId;
       if (tags !== undefined) patch.tags = tags;
       const { error } = await supabase
