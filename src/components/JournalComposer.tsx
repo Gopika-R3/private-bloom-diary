@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { X, Send, Loader2, Share2, ChevronLeft, Mail, Palette, Smile } from "lucide-react";
-import { JOURNAL_TEMPLATES, getTemplate, encodeJournalTags } from "@/lib/journalThemes";
+import { JOURNAL_TEMPLATES, getTemplate, encodeJournalTags, decodeJournalTags } from "@/lib/journalThemes";
 import { getWallpaper } from "@/lib/wallpapers";
 import { useCreateEntry, useUpdateEntry } from "@/hooks/useEntries";
 import { ensureTemplateFolder } from "@/hooks/useFolders";
@@ -45,7 +45,7 @@ const JournalComposer = ({
   const [step, setStep] = useState<"template" | "write">(
     initialTemplate || editEntry ? "write" : "template"
   );
-  const editTags = editEntry ? decodeTags(editEntry.tags) : null;
+  const editTags = editEntry ? decodeJournalTags(editEntry.tags) : null;
   const [themeId, setThemeId] = useState(initialTheme || editTags?.themeId || (isLetter ? "sakura" : "kraft"));
   const [templateId, setTemplateId] = useState(initialTemplate || editTags?.templateId || (isLetter ? "letter" : "blank"));
   const [title, setTitle] = useState(editEntry?.title || "");
