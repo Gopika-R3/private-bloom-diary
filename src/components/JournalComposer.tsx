@@ -13,6 +13,7 @@ import { Block, blocksToPlainText, emptyDoc } from "@/lib/blocks";
 import type { Database } from "@/integrations/supabase/types";
 
 type JournalEntry = Database["public"]["Tables"]["journal_entries"]["Row"];
+type EntryType = Database["public"]["Enums"]["entry_type"];
 
 interface Props {
   isOpen: boolean;
@@ -21,6 +22,7 @@ interface Props {
   initialTemplate?: string;
   initialFolderId?: string | null;
   editEntry?: JournalEntry | null;
+  entryType?: EntryType;
   // "letter" forces the letter template + dreamy paper; default journal otherwise
   variant?: "journal" | "letter";
 }
@@ -39,6 +41,7 @@ const JournalComposer = ({
   initialTemplate,
   initialFolderId,
   editEntry,
+  entryType = "thoughts",
   variant = "journal",
 }: Props) => {
   const isLetter = variant === "letter";
@@ -126,7 +129,7 @@ const JournalComposer = ({
         });
       } else {
         await createEntry.mutateAsync({
-          entryType: "thoughts",
+          entryType: editEntry?.entry_type || entryType,
           content: parsed.data,
           title: titleParsed.data || undefined,
           isShared,
