@@ -6,6 +6,8 @@ import type { Database } from "@/integrations/supabase/types";
 type EntryType = Database["public"]["Enums"]["entry_type"];
 type JournalEntry = Database["public"]["Tables"]["journal_entries"]["Row"];
 
+export type MediaItem = { url: string; type: string; name?: string; mimeType?: string };
+
 export const useEntries = (entryType?: EntryType) => {
   const { user } = useAuth();
 
@@ -38,7 +40,7 @@ export const useMediaEntries = () => {
       const { data, error } = await supabase
         .from("journal_entries")
         .select("*")
-        .not("media_url", "is", null)
+        .or("media_url.not.is.null,media_items.not.is.null")
         .order("created_at", { ascending: false });
 
       if (error) throw error;
@@ -141,6 +143,7 @@ export const useCreateEntry = () => {
       title,
       mediaUrl,
       mediaType,
+      mediaItems,
       tags,
       unlockAt,
       folderId,
@@ -153,12 +156,18 @@ export const useCreateEntry = () => {
       title?: string;
       mediaUrl?: string;
       mediaType?: string;
+      mediaItems?: MediaItem[];
       tags?: string[];
       unlockAt?: string;
       folderId?: string;
       blocks?: unknown;
     }) => {
       if (!user) throw new Error("Not authenticated");
+
+      // Mirror first item into media_url/media_type for legacy reads
+      const first = mediaItems?.[0];
+      const finalUrl = mediaUrl ?? first?.url ?? null;
+      const finalType = mediaType ?? first?.type ?? null;
 
       const { data, error } = await supabase
         .from("journal_entries")
@@ -169,8 +178,9 @@ export const useCreateEntry = () => {
           mood: mood || null,
           is_shared: isShared,
           title: title || null,
-          media_url: mediaUrl || null,
-          media_type: mediaType || null,
+          media_url: finalUrl,
+          media_type: finalType,
+          media_items: (mediaItems && mediaItems.length > 0 ? (mediaItems as never) : null),
           tags: tags || null,
           unlock_at: unlockAt ? new Date(unlockAt).toISOString() : null,
           folder_id: folderId || null,
@@ -266,6 +276,7 @@ export const useUpdateEntry = () => {
       isShared,
       mediaUrl,
       mediaType,
+      mediaItems,
       blocks,
     }: {
       id: string;
@@ -276,6 +287,7 @@ export const useUpdateEntry = () => {
       isShared?: boolean;
       mediaUrl?: string | null;
       mediaType?: string | null;
+      mediaItems?: MediaItem[] | null;
       blocks?: unknown;
     }) => {
       const patch: Database["public"]["Tables"]["journal_entries"]["Update"] = {};
@@ -286,6 +298,12 @@ export const useUpdateEntry = () => {
       if (isShared !== undefined) patch.is_shared = isShared;
       if (mediaUrl !== undefined) patch.media_url = mediaUrl;
       if (mediaType !== undefined) patch.media_type = mediaType;
+      if (mediaItems !== undefined) {
+        patch.media_items = (mediaItems && mediaItems.length > 0 ? (mediaItems as never) : null);
+        // Keep mirror columns in sync if caller didn't override
+        if (mediaUrl === undefined) patch.media_url = mediaItems?.[0]?.url ?? null;
+        if (mediaType === undefined) patch.media_type = mediaItems?.[0]?.type ?? null;
+      }
       if (blocks !== undefined) patch.blocks = (blocks as never) ?? null;
       const { error } = await supabase
         .from("journal_entries")

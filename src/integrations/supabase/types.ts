@@ -263,6 +263,7 @@ export type Database = {
           id: string
           is_favorite: boolean
           is_shared: boolean
+          media_items: Json | null
           media_type: string | null
           media_url: string | null
           mood: string | null
@@ -282,6 +283,7 @@ export type Database = {
           id?: string
           is_favorite?: boolean
           is_shared?: boolean
+          media_items?: Json | null
           media_type?: string | null
           media_url?: string | null
           mood?: string | null
@@ -301,6 +303,7 @@ export type Database = {
           id?: string
           is_favorite?: boolean
           is_shared?: boolean
+          media_items?: Json | null
           media_type?: string | null
           media_url?: string | null
           mood?: string | null
