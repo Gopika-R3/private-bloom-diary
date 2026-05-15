@@ -356,27 +356,36 @@ export type Database = {
           conversation_id: string
           created_at: string
           id: string
+          kind: string
+          media_type: string | null
           media_url: string | null
           reply_to_story_id: string | null
           sender_id: string
+          viewed_by: string[]
         }
         Insert: {
           content?: string | null
           conversation_id: string
           created_at?: string
           id?: string
+          kind?: string
+          media_type?: string | null
           media_url?: string | null
           reply_to_story_id?: string | null
           sender_id: string
+          viewed_by?: string[]
         }
         Update: {
           content?: string | null
           conversation_id?: string
           created_at?: string
           id?: string
+          kind?: string
+          media_type?: string | null
           media_url?: string | null
           reply_to_story_id?: string | null
           sender_id?: string
+          viewed_by?: string[]
         }
         Relationships: [
           {
@@ -506,6 +515,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      story_views: {
+        Row: {
+          created_at: string
+          story_id: string
+          viewer_id: string
+        }
+        Insert: {
+          created_at?: string
+          story_id: string
+          viewer_id: string
+        }
+        Update: {
+          created_at?: string
+          story_id?: string
+          viewer_id?: string
+        }
+        Relationships: []
       }
       streak_freezes: {
         Row: {
