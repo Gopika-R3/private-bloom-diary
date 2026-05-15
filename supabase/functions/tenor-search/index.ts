@@ -8,30 +8,30 @@ Deno.serve(async (req) => {
     const url = new URL(req.url);
     const q = (url.searchParams.get("q") || "").trim().slice(0, 80);
     const limit = Math.min(parseInt(url.searchParams.get("limit") || "24", 10) || 24, 50);
-    const key = Deno.env.get("TENOR_API_KEY");
+    const key = Deno.env.get("GIPHY_API_KEY") || Deno.env.get("TENOR_API_KEY");
     if (!key) {
-      return new Response(JSON.stringify({ error: "Missing TENOR_API_KEY" }), {
+      return new Response(JSON.stringify({ error: "Missing GIPHY_API_KEY" }), {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
     const endpoint = q
-      ? `https://tenor.googleapis.com/v2/search?q=${encodeURIComponent(q)}&key=${key}&client_key=soulspace&limit=${limit}&media_filter=tinygif,gif&contentfilter=high`
-      : `https://tenor.googleapis.com/v2/featured?key=${key}&client_key=soulspace&limit=${limit}&media_filter=tinygif,gif&contentfilter=high`;
+      ? `https://api.giphy.com/v1/gifs/search?api_key=${key}&q=${encodeURIComponent(q)}&limit=${limit}&rating=pg-13&lang=en`
+      : `https://api.giphy.com/v1/gifs/trending?api_key=${key}&limit=${limit}&rating=pg-13`;
     const res = await fetch(endpoint);
     if (!res.ok) {
       const text = await res.text();
-      return new Response(JSON.stringify({ error: "tenor_failed", detail: text }), {
+      return new Response(JSON.stringify({ error: "giphy_failed", detail: text }), {
         status: 502,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
     const json = await res.json();
-    const results = ((json.results as any[]) || []).map((r) => ({
-      id: r.id,
-      preview: r.media_formats?.tinygif?.url || r.media_formats?.gif?.url,
-      full: r.media_formats?.gif?.url || r.media_formats?.tinygif?.url,
-      alt: r.content_description || "GIF",
+    const results = ((json.data as any[]) || []).map((g) => ({
+      id: g.id,
+      preview: g.images?.fixed_width_small?.url || g.images?.preview_gif?.url || g.images?.fixed_width?.url,
+      full: g.images?.original?.url || g.images?.fixed_width?.url,
+      alt: g.title || "GIF",
     }));
     return new Response(JSON.stringify({ results }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
