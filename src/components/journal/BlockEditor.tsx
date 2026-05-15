@@ -470,6 +470,103 @@ function BlockBody(props: {
           />
         </div>
       );
+    case "video":
+      if (!block.url) {
+        return (
+          <label className="flex items-center justify-center gap-2 p-6 rounded-xl border-2 border-dashed border-current/20 cursor-pointer hover:bg-foreground/5">
+            <input
+              type="file"
+              accept="video/*"
+              className="hidden"
+              onChange={async (e) => {
+                const f = e.target.files?.[0];
+                if (!f) return;
+                if (f.size > 100 * 1024 * 1024) {
+                  toast.error("Video too large (max 100MB)");
+                  return;
+                }
+                try {
+                  const r = await uploadMedia(f);
+                  if (r) update({ url: r.url });
+                } catch (err: any) {
+                  toast.error(err.message || "Upload failed");
+                }
+              }}
+            />
+            <FileVideo className="w-4 h-4" />
+            <span className="text-sm">{uploading ? "Uploading..." : "Click to add a video"}</span>
+          </label>
+        );
+      }
+      return (
+        <div className="relative group/vid rounded-xl overflow-hidden bg-foreground/5">
+          <video src={block.url} controls className="w-full max-h-96" />
+          <button
+            type="button"
+            onClick={() => update({ url: undefined })}
+            className="absolute top-2 right-2 p-1.5 rounded-full bg-foreground/60 text-background opacity-0 group-hover/vid:opacity-100"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+          <input
+            value={block.caption || ""}
+            onChange={(e) => update({ caption: e.target.value })}
+            placeholder="Add a caption"
+            className={`w-full bg-transparent text-xs italic outline-none mt-1 px-2 ${textClass} opacity-70 placeholder:opacity-40`}
+          />
+        </div>
+      );
+    case "file":
+      if (!block.url) {
+        return (
+          <label className="flex items-center justify-center gap-2 p-6 rounded-xl border-2 border-dashed border-current/20 cursor-pointer hover:bg-foreground/5">
+            <input
+              type="file"
+              className="hidden"
+              onChange={async (e) => {
+                const f = e.target.files?.[0];
+                if (!f) return;
+                if (f.size > 50 * 1024 * 1024) {
+                  toast.error("File too large (max 50MB)");
+                  return;
+                }
+                try {
+                  const r = await uploadMedia(f, { allowAny: true });
+                  if (r) update({ url: r.url, filename: r.name, mimeType: r.mimeType });
+                } catch (err: any) {
+                  toast.error(err.message || "Upload failed");
+                }
+              }}
+            />
+            <Paperclip className="w-4 h-4" />
+            <span className="text-sm">{uploading ? "Uploading..." : "Click to attach a file"}</span>
+          </label>
+        );
+      }
+      return (
+        <a
+          href={block.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={`flex items-center gap-3 p-3 rounded-xl bg-foreground/5 border border-foreground/10 hover:bg-foreground/10 ${textClass}`}
+        >
+          <FileText className="w-5 h-5 shrink-0 opacity-70" />
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-medium truncate">{block.filename || "File"}</p>
+            <p className="text-[10px] opacity-60 truncate">{block.mimeType || "Tap to open"}</p>
+          </div>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              update({ url: undefined, filename: undefined, mimeType: undefined });
+            }}
+            className="p-1 rounded-full hover:bg-foreground/10"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </a>
+      );
     case "sticker": {
       const sizeCls =
         block.size === "sm" ? "text-3xl" : block.size === "md" ? "text-5xl" : "text-7xl";
