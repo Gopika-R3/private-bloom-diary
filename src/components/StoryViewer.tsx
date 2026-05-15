@@ -3,6 +3,7 @@ import { X, Trash2 } from "lucide-react";
 import { Story, useDeleteStory, useMarkStoryViewed } from "@/hooks/useStories";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
+import { SignedImg, SignedVideo } from "./SignedMedia";
 
 const DURATION = 5000; // ms per story
 
