@@ -4,6 +4,7 @@ import { useStories, useMyViewedStoryIds, groupStoriesByUser } from "@/hooks/use
 import { useAuth } from "@/hooks/useAuth";
 import StoryComposer from "./StoryComposer";
 import StoryViewer from "./StoryViewer";
+import { SignedImg } from "./SignedMedia";
 
 const StoriesBar = () => {
   const { data: stories } = useStories();
