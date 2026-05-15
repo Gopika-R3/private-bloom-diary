@@ -1,10 +1,25 @@
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
   try {
+    // Require an authenticated user
+    const sb = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_ANON_KEY")!,
+      { global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } } }
+    );
+    const { data: { user } } = await sb.auth.getUser();
+    if (!user) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     const url = new URL(req.url);
     const q = (url.searchParams.get("q") || "").trim().slice(0, 80);
     const limit = Math.min(parseInt(url.searchParams.get("limit") || "24", 10) || 24, 50);
@@ -20,8 +35,8 @@ Deno.serve(async (req) => {
       : `https://api.giphy.com/v1/gifs/trending?api_key=${key}&limit=${limit}&rating=pg-13`;
     const res = await fetch(endpoint);
     if (!res.ok) {
-      const text = await res.text();
-      return new Response(JSON.stringify({ error: "giphy_failed", detail: text }), {
+      console.error("giphy upstream error:", res.status, await res.text().catch(() => ""));
+      return new Response(JSON.stringify({ error: "GIF service unavailable" }), {
         status: 502,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });

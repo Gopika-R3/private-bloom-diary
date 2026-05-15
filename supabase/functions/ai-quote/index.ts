@@ -65,6 +65,9 @@ Deno.serve(async (req) => {
     const { data: profile } = await userClient
       .from("profiles").select("display_name, profile_answers, is_premium")
       .eq("user_id", user.id).maybeSingle();
+    if (!profile?.is_premium) {
+      return json({ error: "Premium required" }, 403);
+    }
 
     const personalize = profile?.profile_answers ? JSON.stringify(profile.profile_answers).slice(0, 500) : "";
 
@@ -82,10 +85,11 @@ Deno.serve(async (req) => {
     });
 
     if (!aiRes.ok) {
-      const txt = await aiRes.text();
+      const txt = await aiRes.text().catch(() => "");
+      console.error("ai-quote upstream error:", aiRes.status, txt);
       if (aiRes.status === 429) return json({ error: "Rate limit" }, 429);
       if (aiRes.status === 402) return json({ error: "AI credits exhausted" }, 402);
-      return json({ error: "AI failed", detail: txt }, 500);
+      return json({ error: "AI service unavailable" }, 500);
     }
     const j = await aiRes.json();
     const quote = (j.choices?.[0]?.message?.content || "").trim().replace(/^["“]|["”]$/g, "");

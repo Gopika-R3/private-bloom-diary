@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { Heart, Mail, Lock, User, Eye, EyeOff } from "lucide-react";
 import { lovable } from "@/integrations/lovable";
 import heroBg from "@/assets/hero-bg.jpg";
+import { consumePendingSwitchEmail } from "@/hooks/useAccounts";
 
 const Auth = () => {
   const { signIn, signUp } = useAuth();
@@ -14,6 +15,14 @@ const Auth = () => {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState("");
+
+  useEffect(() => {
+    const pending = consumePendingSwitchEmail();
+    if (pending) {
+      setEmail(pending);
+      setIsLogin(true);
+    }
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
