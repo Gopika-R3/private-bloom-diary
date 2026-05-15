@@ -7,7 +7,10 @@ export const useMediaUpload = () => {
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState(0);
 
-  const uploadMedia = async (file: File): Promise<{ url: string; type: string } | null> => {
+  const uploadMedia = async (
+    file: File,
+    opts?: { allowAny?: boolean }
+  ): Promise<{ url: string; type: string; name: string; mimeType: string } | null> => {
     if (!user) return null;
     setUploading(true);
     setProgress(10);
@@ -17,7 +20,7 @@ export const useMediaUpload = () => {
       const isVideo = ["mp4", "mov", "webm", "avi"].includes(ext);
       const isImage = ["jpg", "jpeg", "png", "gif", "webp", "heic"].includes(ext);
 
-      if (!isVideo && !isImage) throw new Error("Unsupported file type");
+      if (!isVideo && !isImage && !opts?.allowAny) throw new Error("Unsupported file type");
 
       const fileName = `${user.id}/${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
       setProgress(30);
@@ -36,7 +39,9 @@ export const useMediaUpload = () => {
       setProgress(100);
       return {
         url: urlData.publicUrl,
-        type: isVideo ? "video" : "image",
+        type: isVideo ? "video" : isImage ? "image" : "file",
+        name: file.name,
+        mimeType: file.type || "",
       };
     } catch (err) {
       throw err;
