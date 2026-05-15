@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "./useAuth";
-import { getLeagueForXp } from "@/lib/rewards";
+import { getLeagueForXp, STREAK_CHESTS } from "@/lib/rewards";
 
 export const useUserXp = () => {
   const { user } = useAuth();
@@ -52,18 +52,13 @@ export const useClaimChest = () => {
       quantity?: number;
     }) => {
       if (!user) throw new Error("Not authenticated");
-      // Server validates that the user's streak meets the chest day before granting
-      const chestDay = parseInt(itemId.replace(/\D/g, ""), 10);
-      const dayArg = Number.isFinite(chestDay) && chestDay > 0
-        ? chestDay
-        : (await import("@/lib/rewards")).STREAK_CHESTS.find(
-            (c) => c.itemType === itemType && c.itemId === itemId
-          )?.day;
-      if (!dayArg) throw new Error("Unknown chest");
-      const { error } = await supabase.rpc("claim_streak_chest", { _chest_day: dayArg });
+      const chest = STREAK_CHESTS.find(
+        (c) => c.itemType === itemType && c.itemId === itemId
+      );
+      if (!chest) throw new Error("Unknown chest");
+      const { error } = await supabase.rpc("claim_streak_chest", { _chest_day: chest.day });
       if (error) throw error;
-      // quantity is ignored — server uses the catalog quantity
-      void quantity;
+      void quantity; // server uses catalog quantity
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["user-inventory"] }),
   });
