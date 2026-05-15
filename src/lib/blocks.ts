@@ -13,6 +13,8 @@ export type BlockType =
   | "quote"
   | "divider"
   | "image"
+  | "video"
+  | "file"
   | "sticker"
   | "gif";
 
@@ -28,6 +30,8 @@ export type Block = {
   emoji?: string;
   size?: "sm" | "md" | "lg";
   color?: string; // for callouts
+  filename?: string;
+  mimeType?: string;
 };
 
 export const newId = () =>
@@ -45,7 +49,14 @@ export const newBlock = (type: BlockType, partial: Partial<Block> = {}): Block =
     base.size = "lg";
     delete base.text;
   }
-  if (type === "divider" || type === "image" || type === "gif") delete base.text;
+  if (
+    type === "divider" ||
+    type === "image" ||
+    type === "video" ||
+    type === "file" ||
+    type === "gif"
+  )
+    delete base.text;
   return { ...base, ...partial };
 };
 
@@ -77,6 +88,10 @@ export const blocksToPlainText = (blocks: Block[]): string =>
           return `---`;
         case "image":
           return b.caption ? `[image: ${b.caption}]` : `[image]`;
+        case "video":
+          return b.caption ? `[video: ${b.caption}]` : `[video]`;
+        case "file":
+          return `[file: ${b.filename || "attachment"}]`;
         case "sticker":
           return b.emoji || "";
         case "gif":
@@ -106,6 +121,8 @@ export const SLASH_ITEMS: Array<{
   { type: "quote", label: "Quote", hint: "Set apart a quote", icon: "❝" },
   { type: "divider", label: "Divider", hint: "Horizontal line", icon: "—" },
   { type: "image", label: "Image", hint: "Upload a photo", icon: "🖼" },
+  { type: "video", label: "Video", hint: "Upload a video", icon: "🎥" },
+  { type: "file", label: "File", hint: "Attach a file", icon: "📎" },
   { type: "sticker", label: "Sticker", hint: "Big emoji stamp", icon: "🌟" },
   { type: "gif", label: "GIF", hint: "Search Tenor", icon: "🎞" },
 ];
