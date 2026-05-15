@@ -87,6 +87,27 @@ const BlockRenderer = ({ blocks, textClass = "", fontClass = "", compact = false
                 className={`rounded-lg w-full ${compact ? "max-h-40" : "max-h-60"} object-cover`}
               />
             ) : null;
+          case "video":
+            return b.url ? (
+              <video
+                key={b.id}
+                src={b.url}
+                controls
+                className={`rounded-lg w-full ${compact ? "max-h-40" : "max-h-60"}`}
+              />
+            ) : null;
+          case "file":
+            return b.url ? (
+              <a
+                key={b.id}
+                href={b.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-2 p-2 rounded-lg bg-foreground/5 border border-foreground/10 text-xs"
+              >
+                📎 <span className="truncate">{b.filename || "Attachment"}</span>
+              </a>
+            ) : null;
           case "sticker":
             return (
               <div key={b.id} className="text-4xl leading-none">
