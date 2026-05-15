@@ -52,27 +52,18 @@ export const useClaimChest = () => {
       quantity?: number;
     }) => {
       if (!user) throw new Error("Not authenticated");
-      // Try insert; on conflict bump quantity
-      const { data: existing } = await supabase
-        .from("user_inventory")
-        .select("id, quantity")
-        .eq("user_id", user.id)
-        .eq("item_type", itemType)
-        .eq("item_id", itemId)
-        .maybeSingle();
-
-      if (existing) {
-        const { error } = await supabase
-          .from("user_inventory")
-          .update({ quantity: existing.quantity + quantity })
-          .eq("id", existing.id);
-        if (error) throw error;
-      } else {
-        const { error } = await supabase
-          .from("user_inventory")
-          .insert({ user_id: user.id, item_type: itemType, item_id: itemId, quantity });
-        if (error) throw error;
-      }
+      // Server validates that the user's streak meets the chest day before granting
+      const chestDay = parseInt(itemId.replace(/\D/g, ""), 10);
+      const dayArg = Number.isFinite(chestDay) && chestDay > 0
+        ? chestDay
+        : (await import("@/lib/rewards")).STREAK_CHESTS.find(
+            (c) => c.itemType === itemType && c.itemId === itemId
+          )?.day;
+      if (!dayArg) throw new Error("Unknown chest");
+      const { error } = await supabase.rpc("claim_streak_chest", { _chest_day: dayArg });
+      if (error) throw error;
+      // quantity is ignored — server uses the catalog quantity
+      void quantity;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["user-inventory"] }),
   });
