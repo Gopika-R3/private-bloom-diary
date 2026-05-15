@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Plus, Flame, Target, Trash2, Sparkles, X, Trophy } from "lucide-react";
+import { Plus, Flame, Target, Trash2, Sparkles, X, Trophy, ChevronLeft } from "lucide-react";
 import { useGoals, useCreateGoal, useDeleteGoal, useGoalCheckIn, useGoalCheckins, Goal } from "@/hooks/useGoals";
 import { formatDistanceToNow } from "date-fns";
 import { toast } from "sonner";
@@ -117,12 +117,14 @@ const GoalsView = () => {
         ))}
       </div>
 
-      {openGoal && <GoalDetail goal={openGoal} onClose={() => setOpenGoal(null)} />}
+      {openGoal && <GoalDetail goalId={openGoal.id} onClose={() => setOpenGoal(null)} />}
     </div>
   );
 };
 
-const GoalDetail = ({ goal, onClose }: { goal: Goal; onClose: () => void }) => {
+const GoalDetail = ({ goalId, onClose }: { goalId: string; onClose: () => void }) => {
+  const { data: goals } = useGoals();
+  const goal = goals?.find((g) => g.id === goalId);
   const { data: checkins } = useGoalCheckins(goal.id);
   const checkin = useGoalCheckIn();
   const [content, setContent] = useState("");
@@ -131,7 +133,7 @@ const GoalDetail = ({ goal, onClose }: { goal: Goal; onClose: () => void }) => {
   const submit = async () => {
     if (!content.trim()) return;
     try {
-      const result = await checkin.mutateAsync({ goal_id: goal.id, content: content.trim(), mood: mood || undefined });
+      const result = await checkin.mutateAsync({ goal_id: goalId, content: content.trim(), mood: mood || undefined });
       setContent(""); setMood("");
       if (result.milestone) {
         toast.success(`🎉 Milestone! +${result.xp} XP, +${result.gems} 💎`);
@@ -143,10 +145,28 @@ const GoalDetail = ({ goal, onClose }: { goal: Goal; onClose: () => void }) => {
     }
   };
 
+  if (!goal) {
+    return (
+      <div className="fixed inset-0 z-50 bg-background flex items-center justify-center">
+        <button onClick={onClose} className="text-sm text-muted-foreground hover:text-foreground">Back to goals</button>
+      </div>
+    );
+  }
+
   return (
     <div className="fixed inset-0 z-50 bg-background overflow-y-auto">
-      <div className="max-w-lg mx-auto px-5 pt-6 pb-10 space-y-4">
-        <button onClick={onClose} className="text-sm text-muted-foreground hover:text-foreground">← Back</button>
+      <div className="sticky top-0 z-10 bg-background/95 backdrop-blur-xl border-b border-border/40">
+        <div className="max-w-2xl mx-auto px-4 py-3 flex items-center gap-3">
+          <button onClick={onClose} className="p-2 rounded-xl hover:bg-muted/60">
+            <ChevronLeft className="w-5 h-5 text-foreground" />
+          </button>
+          <div className="min-w-0">
+            <p className="font-display font-semibold text-foreground truncate">{goal.title}</p>
+            <p className="text-[10px] text-muted-foreground">Full journey</p>
+          </div>
+        </div>
+      </div>
+      <div className="max-w-2xl mx-auto px-5 pt-5 pb-10 space-y-4">
 
         <div className="glass border border-border/50 rounded-2xl p-5">
           <h2 className="font-display text-2xl font-bold text-foreground">{goal.title}</h2>
