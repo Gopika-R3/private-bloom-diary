@@ -32,13 +32,10 @@ export const useMediaUpload = () => {
       if (error) throw error;
       setProgress(80);
 
-      const { data: urlData } = supabase.storage
-        .from("media")
-        .getPublicUrl(fileName);
-
+      // Bucket is private. Store the storage path; readers fetch signed URLs on demand.
       setProgress(100);
       return {
-        url: urlData.publicUrl,
+        url: fileName, // storage path (e.g. "<userId>/<uuid>.jpg")
         type: isVideo ? "video" : isImage ? "image" : "file",
         name: file.name,
         mimeType: file.type || "",
