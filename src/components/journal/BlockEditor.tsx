@@ -28,6 +28,7 @@ import EmojiPicker, { EmojiStyle, Theme as EmojiTheme } from "emoji-picker-react
 import { Block, BlockType, newBlock, SLASH_ITEMS } from "@/lib/blocks";
 import { useMediaUpload } from "@/hooks/useMediaUpload";
 import { useTheme } from "@/hooks/useTheme";
+import { searchGifs, TenorGif } from "@/lib/chatExtras";
 import { toast } from "sonner";
 
 interface Props {
@@ -337,10 +338,7 @@ function BlockBody(props: {
     if (r) update({ url: r.url });
   };
 
-  const editable = (
-    extraClass = "",
-    placeholder = "Type or press '/' for blocks"
-  ) => (
+  const editable = (extraClass = "", placeholder = "Start writing...") => (
     <div
       ref={ref}
       contentEditable
@@ -485,14 +483,101 @@ function BlockBody(props: {
     }
     case "gif":
       return (
-        <div className="p-4 rounded-xl border border-dashed border-current/20 text-center text-sm opacity-70">
-          <Smile className="w-4 h-4 inline mr-1" />
-          GIF search coming soon — connect Tenor in settings
-        </div>
+        <GifBlock
+          url={block.url}
+          previewUrl={block.previewUrl}
+          caption={block.caption}
+          textClass={textClass}
+          update={update}
+        />
       );
     default:
       return editable();
   }
+}
+
+function GifBlock({
+  url,
+  previewUrl,
+  caption,
+  textClass,
+  update,
+}: {
+  url?: string;
+  previewUrl?: string;
+  caption?: string;
+  textClass: string;
+  update: (p: Partial<Block>) => void;
+}) {
+  const [query, setQuery] = useState("happy");
+  const [results, setResults] = useState<TenorGif[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (url) return;
+    let cancelled = false;
+    setLoading(true);
+    const t = setTimeout(async () => {
+      const gifs = await searchGifs(query || "happy", 12);
+      if (!cancelled) {
+        setResults(gifs);
+        setLoading(false);
+      }
+    }, 250);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
+  }, [query, url]);
+
+  if (url) {
+    return (
+      <div className="relative group/gif rounded-xl overflow-hidden">
+        <img src={url} alt={caption || "GIF"} className="w-full max-h-96 object-cover" />
+        <button
+          type="button"
+          onClick={() => update({ url: undefined, previewUrl: undefined })}
+          className="absolute top-2 right-2 p-1.5 rounded-full bg-foreground/60 text-background opacity-0 group-hover/gif:opacity-100"
+        >
+          <X className="w-3.5 h-3.5" />
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="p-3 rounded-xl border border-dashed border-current/20 space-y-2">
+      <div className="flex items-center gap-2">
+        <Smile className="w-4 h-4 opacity-70" />
+        <input
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search GIFs"
+          className={`flex-1 bg-transparent outline-none text-sm ${textClass} placeholder:opacity-40`}
+        />
+      </div>
+      {loading ? (
+        <div className="grid grid-cols-3 gap-2">
+          {[...Array(6)].map((_, i) => (
+            <div key={i} className="aspect-square rounded-lg bg-foreground/10 animate-pulse" />
+          ))}
+        </div>
+      ) : (
+        <div className="grid grid-cols-3 gap-2">
+          {results.map((gif) => (
+            <button
+              key={gif.id}
+              type="button"
+              onClick={() => update({ url: gif.full, previewUrl: gif.preview, caption: gif.alt })}
+              className="aspect-square rounded-lg overflow-hidden hover:ring-2 hover:ring-current/50"
+            >
+              <img src={gif.preview} alt={gif.alt} className="w-full h-full object-cover" loading="lazy" />
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 }
 
 /* ---------------------------------------------------------------- Slash menu */

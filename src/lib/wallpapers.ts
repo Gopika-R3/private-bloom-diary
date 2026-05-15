@@ -42,7 +42,7 @@ export const WALLPAPERS: Wallpaper[] = [
     emoji: "📜",
     kind: "solid",
     surfaceClass: "bg-gradient-to-br from-amber-100 to-amber-200",
-    textClass: "text-amber-950",
+    textClass: "text-paper-dark",
     fontClass: "font-serif",
   },
   {
@@ -69,7 +69,7 @@ export const WALLPAPERS: Wallpaper[] = [
     emoji: "🌌",
     kind: "solid",
     surfaceClass: "bg-gradient-to-br from-indigo-900 via-purple-900 to-slate-900",
-    textClass: "text-indigo-50",
+    textClass: "text-paper-light",
     fontClass: "font-display",
   },
   {
@@ -157,7 +157,7 @@ export const WALLPAPERS: Wallpaper[] = [
     kind: "pattern",
     surfaceClass: "bg-slate-950",
     surfaceStyle: { backgroundImage: stars, backgroundSize: "200px 200px" },
-    textClass: "text-slate-100",
+    textClass: "text-paper-light",
     fontClass: "font-display",
   },
   {
@@ -189,7 +189,7 @@ export const WALLPAPERS: Wallpaper[] = [
     kind: "live",
     surfaceClass: "bg-gradient-to-br from-slate-950 via-indigo-950 to-purple-950",
     overlayClass: "wp-stars",
-    textClass: "text-indigo-50",
+    textClass: "text-paper-light",
     fontClass: "font-display",
   },
   {

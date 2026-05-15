@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { X, Send, Loader2, Share2, ChevronLeft, Mail, Palette } from "lucide-react";
-import { JOURNAL_TEMPLATES, getTemplate, encodeJournalTags } from "@/lib/journalThemes";
+import { JOURNAL_TEMPLATES, getTemplate, encodeJournalTags, decodeJournalTags } from "@/lib/journalThemes";
 import { getWallpaper } from "@/lib/wallpapers";
-import { useCreateEntry } from "@/hooks/useEntries";
+import { useCreateEntry, useUpdateEntry } from "@/hooks/useEntries";
 import { ensureTemplateFolder } from "@/hooks/useFolders";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
@@ -10,12 +10,19 @@ import { z } from "zod";
 import BlockEditor, { BlockToolbar } from "./journal/BlockEditor";
 import WallpaperPicker from "./journal/WallpaperPicker";
 import { Block, blocksToPlainText, emptyDoc } from "@/lib/blocks";
+import type { Database } from "@/integrations/supabase/types";
+
+type JournalEntry = Database["public"]["Tables"]["journal_entries"]["Row"];
+type EntryType = Database["public"]["Enums"]["entry_type"];
 
 interface Props {
   isOpen: boolean;
   onClose: () => void;
   initialTheme?: string;
   initialTemplate?: string;
+  initialFolderId?: string | null;
+  editEntry?: JournalEntry | null;
+  entryType?: EntryType;
   // "letter" forces the letter template + dreamy paper; default journal otherwise
   variant?: "journal" | "letter";
 }
@@ -32,24 +39,41 @@ const JournalComposer = ({
   onClose,
   initialTheme,
   initialTemplate,
+  initialFolderId,
+  editEntry,
+  entryType = "thoughts",
   variant = "journal",
 }: Props) => {
   const isLetter = variant === "letter";
   const [step, setStep] = useState<"template" | "write">(
-    initialTemplate ? "write" : "template"
+    initialTemplate || editEntry ? "write" : "template"
   );
-  const [themeId, setThemeId] = useState(initialTheme || (isLetter ? "sakura" : "kraft"));
-  const [templateId, setTemplateId] = useState(initialTemplate || (isLetter ? "letter" : "blank"));
-  const [title, setTitle] = useState("");
-  const [blocks, setBlocks] = useState<Block[]>(emptyDoc());
-  const [isShared, setIsShared] = useState(false);
+  const editTags = editEntry ? decodeJournalTags(editEntry.tags) : null;
+  const [themeId, setThemeId] = useState(initialTheme || editTags?.themeId || (isLetter ? "sakura" : "kraft"));
+  const [templateId, setTemplateId] = useState(initialTemplate || editTags?.templateId || (isLetter ? "letter" : "blank"));
+  const [title, setTitle] = useState(editEntry?.title || "");
+  const [blocks, setBlocks] = useState<Block[]>(() => ((editEntry as any)?.blocks as Block[] | null) || [{ id: crypto.randomUUID(), type: "text", text: editEntry?.content || "" }]);
+  const [isShared, setIsShared] = useState(!!editEntry?.is_shared);
   const [showWallpaper, setShowWallpaper] = useState(false);
 
   const createEntry = useCreateEntry();
+  const updateEntry = useUpdateEntry();
   const { user } = useAuth();
 
   const wallpaper = getWallpaper(themeId);
   const template = getTemplate(templateId);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const tags = editEntry ? decodeJournalTags(editEntry.tags) : null;
+    setStep(initialTemplate || editEntry ? "write" : "template");
+    setThemeId(initialTheme || tags?.themeId || (isLetter ? "sakura" : "kraft"));
+    setTemplateId(initialTemplate || tags?.templateId || (isLetter ? "letter" : "blank"));
+    setTitle(editEntry?.title || "");
+    setBlocks(((editEntry as any)?.blocks as Block[] | null) || (editEntry?.content ? [{ id: crypto.randomUUID(), type: "text", text: editEntry.content }] : emptyDoc()));
+    setIsShared(!!editEntry?.is_shared);
+    setShowWallpaper(false);
+  }, [isOpen, editEntry?.id, initialTemplate, initialTheme, isLetter]);
 
   if (!isOpen) return null;
 
@@ -76,12 +100,12 @@ const JournalComposer = ({
       return;
     }
     try {
-      // Auto-folder by template
-      let folderId: string | undefined;
+      // Auto-folder by template, unless a custom destination was explicitly provided.
+      let folderId: string | undefined | null = initialFolderId ?? editEntry?.folder_id ?? undefined;
       if (user) {
         try {
           const tmpl = getTemplate(templateId);
-          folderId = await ensureTemplateFolder(user.id, tmpl.id, tmpl.name, tmpl.emoji);
+          if (!folderId) folderId = await ensureTemplateFolder(user.id, tmpl.id, tmpl.name, tmpl.emoji);
         } catch {
           /* non-fatal */
         }
@@ -90,18 +114,33 @@ const JournalComposer = ({
       // Use first image block as cover for the entry card
       const firstImage = blocks.find((b) => b.type === "image" && b.url);
 
-      await createEntry.mutateAsync({
-        entryType: "thoughts",
-        content: parsed.data,
-        title: titleParsed.data || undefined,
-        isShared,
-        mediaUrl: firstImage?.url,
-        mediaType: firstImage ? "image" : undefined,
-        tags: encodeJournalTags(themeId, templateId, isLetter ? ["letter"] : []),
-        folderId,
-        blocks,
-      });
-      toast.success(isLetter ? "Letter sealed in your folder 💌" : "Saved to your journal ✨");
+      const tags = encodeJournalTags(themeId, templateId, isLetter ? ["letter"] : []);
+      if (editEntry) {
+        await updateEntry.mutateAsync({
+          id: editEntry.id,
+          content: parsed.data,
+          title: titleParsed.data || null,
+          isShared,
+          mediaUrl: firstImage?.url || null,
+          mediaType: firstImage ? "image" : null,
+          tags,
+          folderId,
+          blocks,
+        });
+      } else {
+        await createEntry.mutateAsync({
+          entryType: editEntry?.entry_type || entryType,
+          content: parsed.data,
+          title: titleParsed.data || undefined,
+          isShared,
+          mediaUrl: firstImage?.url,
+          mediaType: firstImage ? "image" : undefined,
+          tags,
+          folderId: folderId || undefined,
+          blocks,
+        });
+      }
+      toast.success(editEntry ? "Updated ✨" : isLetter ? "Letter sealed in your folder 💌" : "Saved to your journal ✨");
       reset();
       onClose();
     } catch (err: any) {
