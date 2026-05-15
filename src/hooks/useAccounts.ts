@@ -1,22 +1,27 @@
 import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { useQueryClient } from "@tanstack/react-query";
 
 const STORAGE_KEY = "soulspace-accounts";
+const PENDING_SWITCH_KEY = "soulspace-pending-switch-email";
 
+// Note: refresh tokens are intentionally NOT persisted.
+// Switching accounts requires the user to re-authenticate — preventing
+// silent multi-account compromise from a single XSS foothold.
 export type StoredAccount = {
   userId: string;
   email: string;
   displayName: string;
   avatarUrl?: string;
-  refreshToken: string;
   addedAt: number;
 };
 
 const read = (): StoredAccount[] => {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as StoredAccount[]) : [];
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as Array<StoredAccount & { refreshToken?: string }>;
+    // Strip any legacy refreshToken field that may still be on disk
+    return parsed.map(({ refreshToken: _rt, ...rest }) => rest);
   } catch {
     return [];
   }
@@ -29,21 +34,27 @@ const write = (list: StoredAccount[]) => {
 export const captureAccountAfterAuth = async () => {
   const { data } = await supabase.auth.getSession();
   const sess = data.session;
-  if (!sess?.refresh_token || !sess.user) return;
+  if (!sess?.user) return;
   const list = read().filter((a) => a.userId !== sess.user.id);
   list.unshift({
     userId: sess.user.id,
     email: sess.user.email || "",
     displayName: sess.user.email || "Account",
-    refreshToken: sess.refresh_token,
     addedAt: Date.now(),
   });
   write(list);
 };
 
+export const consumePendingSwitchEmail = (): string | null => {
+  try {
+    const v = sessionStorage.getItem(PENDING_SWITCH_KEY);
+    if (v) sessionStorage.removeItem(PENDING_SWITCH_KEY);
+    return v;
+  } catch { return null; }
+};
+
 export const useAccounts = () => {
   const [accounts, setAccounts] = useState<StoredAccount[]>(read);
-  const qc = useQueryClient();
 
   useEffect(() => {
     const sync = () => setAccounts(read());
@@ -58,7 +69,7 @@ export const useAccounts = () => {
   const captureCurrent = useCallback(async () => {
     const { data } = await supabase.auth.getSession();
     const sess = data.session;
-    if (!sess?.refresh_token || !sess.user) return;
+    if (!sess?.user) return;
     const { data: profile } = await supabase
       .from("profiles")
       .select("display_name, avatar_url")
@@ -70,31 +81,19 @@ export const useAccounts = () => {
       email: sess.user.email || "",
       displayName: profile?.display_name || sess.user.email || "Account",
       avatarUrl: profile?.avatar_url || undefined,
-      refreshToken: sess.refresh_token,
       addedAt: Date.now(),
     });
     write(next);
   }, []);
 
-  const switchTo = useCallback(
-    async (userId: string) => {
-      const acc = read().find((a) => a.userId === userId);
-      if (!acc) return;
-      const { data, error } = await supabase.auth.refreshSession({
-        refresh_token: acc.refreshToken,
-      });
-      if (error || !data.session) {
-        write(read().filter((a) => a.userId !== userId));
-        throw error || new Error("Could not switch account");
-      }
-      const updated = read().map((a) =>
-        a.userId === userId ? { ...a, refreshToken: data.session!.refresh_token } : a
-      );
-      write(updated);
-      qc.clear();
-    },
-    [qc]
-  );
+  // Switching always requires re-authentication. We sign the current user out
+  // and stash the target email so the auth screen can prefill it.
+  const switchTo = useCallback(async (userId: string) => {
+    const acc = read().find((a) => a.userId === userId);
+    if (!acc) throw new Error("Account not found");
+    try { sessionStorage.setItem(PENDING_SWITCH_KEY, acc.email); } catch { /* ignore */ }
+    await supabase.auth.signOut();
+  }, []);
 
   const forget = useCallback((userId: string) => {
     write(read().filter((a) => a.userId !== userId));
