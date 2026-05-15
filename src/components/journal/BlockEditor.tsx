@@ -23,6 +23,9 @@ import {
   ImagePlus,
   X,
   Smile,
+  FileVideo,
+  Paperclip,
+  FileText,
 } from "lucide-react";
 import EmojiPicker, { EmojiStyle, Theme as EmojiTheme } from "emoji-picker-react";
 import { Block, BlockType, newBlock, SLASH_ITEMS } from "@/lib/blocks";
