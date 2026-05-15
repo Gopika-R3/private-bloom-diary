@@ -20,12 +20,13 @@ import { usePresenceHeartbeat } from "@/hooks/usePresence";
 import { useCircleMessageNotifier } from "@/hooks/useMessaging";
 import StoriesBar from "@/components/StoriesBar";
 import MoodPlaylistWidget from "@/components/MoodPlaylistWidget";
+import LettersView from "@/components/LettersView";
 
 const Index = () => {
   const [activeTab, setActiveTab] = useState("home");
   const [showSearch, setShowSearch] = useState(false);
   const [composer, setComposer] = useState<null | "journal" | "letter">(null);
-  const [moreView, setMoreView] = useState<null | "circle" | "rewards" | "gallery" | "self-care" | "profile">(null);
+  const [moreView, setMoreView] = useState<null | "circle" | "rewards" | "gallery" | "self-care" | "profile" | "letters">(null);
   const { data: onThisDay } = useOnThisDay();
   usePresenceHeartbeat();
   useCircleMessageNotifier({ activeConversationId: activeTab === "messages" ? "any" : null });
@@ -116,13 +117,13 @@ const Index = () => {
                   </div>
                 </button>
                 <button
-                  onClick={() => setComposer("letter")}
+                  onClick={() => setMoreView("letters")}
                   className="aspect-square rounded-2xl bg-lavender p-4 flex flex-col items-start justify-between shadow-soft hover:scale-[1.03] active:scale-95 transition-all"
                 >
                   <Mail className="w-5 h-5 text-foreground" />
                   <div>
                     <p className="font-display font-semibold text-foreground text-sm">Letters</p>
-                    <p className="text-[10px] text-muted-foreground">To future / past you</p>
+                    <p className="text-[10px] text-muted-foreground">Folders & saved</p>
                   </div>
                 </button>
               </div>
