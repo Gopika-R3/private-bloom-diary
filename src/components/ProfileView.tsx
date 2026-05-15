@@ -6,6 +6,7 @@ import { useStreak, useEntryCounts, useMediaEntries, useFavoriteEntries } from "
 import { supabase } from "@/integrations/supabase/client";
 import { calcProfileCompletion } from "@/lib/profileQuestions";
 import ProfileBuilder from "./ProfileBuilder";
+import AccountSwitcher from "./AccountSwitcher";
 import { toast } from "sonner";
 
 const ProfileView = () => {
@@ -183,6 +184,8 @@ const ProfileView = () => {
           <div className={`w-5 h-5 rounded-full bg-background shadow-sm transition-transform ${theme === "dark" ? "translate-x-5" : "translate-x-0"}`} />
         </div>
       </button>
+
+      <AccountSwitcher />
 
       <button
         onClick={signOut}
