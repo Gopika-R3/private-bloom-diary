@@ -164,9 +164,9 @@ const JournalView = () => {
                 {entry.media_url && (
                   <div className="relative">
                     {entry.media_type === "video" ? (
-                      <video src={entry.media_url} className="w-full h-40 object-cover" />
+                      <SignedVideo src={entry.media_url} className="w-full h-40 object-cover" />
                     ) : (
-                      <img src={entry.media_url} alt="" className="w-full h-40 object-cover" />
+                      <SignedImg src={entry.media_url} alt="" className="w-full h-40 object-cover" />
                     )}
                   </div>
                 )}
