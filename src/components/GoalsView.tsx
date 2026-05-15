@@ -125,7 +125,7 @@ const GoalsView = () => {
 const GoalDetail = ({ goalId, onClose }: { goalId: string; onClose: () => void }) => {
   const { data: goals } = useGoals();
   const goal = goals?.find((g) => g.id === goalId);
-  const { data: checkins } = useGoalCheckins(goal.id);
+  const { data: checkins } = useGoalCheckins(goalId);
   const checkin = useGoalCheckIn();
   const [content, setContent] = useState("");
   const [mood, setMood] = useState("");
