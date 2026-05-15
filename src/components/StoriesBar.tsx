@@ -55,7 +55,7 @@ const StoriesBar = () => {
                 <div className="w-full h-full rounded-full bg-card p-[2px]">
                   <div className="w-full h-full rounded-full overflow-hidden gradient-sunset flex items-center justify-center text-primary-foreground text-lg font-semibold">
                     {g.stories[0].media_type === "image" ? (
-                      <img src={g.stories[0].media_url} alt="" className="w-full h-full object-cover" />
+                      <SignedImg src={g.stories[0].media_url} alt="" className="w-full h-full object-cover" />
                     ) : (
                       g.display_name[0]?.toUpperCase()
                     )}
