@@ -159,6 +159,12 @@
   .glass {
     @apply bg-card/80 backdrop-blur-xl;
   }
+  .text-paper-dark {
+    color: hsl(20 20% 12%);
+  }
+  .text-paper-light {
+    color: hsl(30 50% 98%);
+  }
 }
 
 @keyframes float {
