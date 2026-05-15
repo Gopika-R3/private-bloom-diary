@@ -261,14 +261,32 @@ export const useUpdateEntry = () => {
       id,
       folderId,
       tags,
+      title,
+      content,
+      isShared,
+      mediaUrl,
+      mediaType,
+      blocks,
     }: {
       id: string;
       folderId?: string | null;
       tags?: string[] | null;
+      title?: string | null;
+      content?: string;
+      isShared?: boolean;
+      mediaUrl?: string | null;
+      mediaType?: string | null;
+      blocks?: unknown;
     }) => {
       const patch: Database["public"]["Tables"]["journal_entries"]["Update"] = {};
       if (folderId !== undefined) patch.folder_id = folderId;
       if (tags !== undefined) patch.tags = tags;
+      if (title !== undefined) patch.title = title;
+      if (content !== undefined) patch.content = content;
+      if (isShared !== undefined) patch.is_shared = isShared;
+      if (mediaUrl !== undefined) patch.media_url = mediaUrl;
+      if (mediaType !== undefined) patch.media_type = mediaType;
+      if (blocks !== undefined) patch.blocks = (blocks as never) ?? null;
       const { error } = await supabase
         .from("journal_entries")
         .update(patch)
@@ -278,6 +296,9 @@ export const useUpdateEntry = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["entries"] });
       queryClient.invalidateQueries({ queryKey: ["folder-entries"] });
+      queryClient.invalidateQueries({ queryKey: ["media-entries"] });
+      queryClient.invalidateQueries({ queryKey: ["favorite-entries"] });
+      queryClient.invalidateQueries({ queryKey: ["entry-counts"] });
     },
   });
 };
