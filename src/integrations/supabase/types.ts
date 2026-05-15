@@ -255,6 +255,7 @@ export type Database = {
       journal_entries: {
         Row: {
           ai_response: string | null
+          blocks: Json | null
           content: string
           created_at: string
           entry_type: Database["public"]["Enums"]["entry_type"]
@@ -273,6 +274,7 @@ export type Database = {
         }
         Insert: {
           ai_response?: string | null
+          blocks?: Json | null
           content: string
           created_at?: string
           entry_type: Database["public"]["Enums"]["entry_type"]
@@ -291,6 +293,7 @@ export type Database = {
         }
         Update: {
           ai_response?: string | null
+          blocks?: Json | null
           content?: string
           created_at?: string
           entry_type?: Database["public"]["Enums"]["entry_type"]
