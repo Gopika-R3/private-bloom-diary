@@ -186,7 +186,7 @@ export const useShareAboutToFriend = () => {
       const answerLines = Object.entries(answers)
         .filter(([, value]) => value?.trim())
         .slice(0, 12)
-        .map(([key, value]) => `• ${key.replaceAll("_", " ")}: ${value}`);
+        .map(([key, value]) => `• ${key.replace(/_/g, " ")}: ${value}`);
       const content = [
         `💫 About ${profile?.display_name || "me"}`,
         profile?.bio ? `“${profile.bio}”` : "",
