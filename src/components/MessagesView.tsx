@@ -262,9 +262,9 @@ const ChatView = ({ conversationId, conversation, onBack }: {
     }
   };
 
-  const sendDirect = async (content: string) => {
+  const sendDirect = async (content: string, kind: "text" | "gif" | "sticker" = "text", media_url?: string) => {
     try {
-      await send.mutateAsync({ conversation_id: conversationId, content });
+      await send.mutateAsync({ conversation_id: conversationId, content, kind, media_url, media_type: kind === "gif" ? "image" : undefined });
     } catch (e: any) {
       toast.error(e?.message || "Could not send");
     }
@@ -361,8 +361,8 @@ const ChatView = ({ conversationId, conversation, onBack }: {
       <div ref={scrollRef} className={`flex-1 overflow-y-auto space-y-2 px-3 py-4 ${theme.bgClass}`}>
         {(messages || []).map((m) => {
           const mine = m.sender_id === user?.id;
-          const isGifMsg = !!m.content && /^https?:\/\/.*\.(gif|webp|png|jpg|jpeg)(\?.*)?$/i.test(m.content);
-          const isStickerMsg = !!m.content && /^sticker:/.test(m.content);
+          const isGifMsg = m.kind === "gif" || (!!m.content && /^https?:\/\//i.test(m.content));
+          const isStickerMsg = m.kind === "sticker" || (!!m.content && /^sticker:/.test(m.content));
           const stickerEmoji = isStickerMsg ? m.content!.slice(8) : "";
           const isVoice = m.kind === "voice" && m.media_url;
           const isSnap = m.kind === "snap" && m.media_url;
@@ -383,7 +383,7 @@ const ChatView = ({ conversationId, conversation, onBack }: {
                 ) : isStickerMsg ? (
                   <div className="text-7xl px-2 py-1">{stickerEmoji}</div>
                 ) : isGifMsg ? (
-                  <img src={m.content!} alt="GIF" className="rounded-2xl max-w-full max-h-64 shadow-soft" />
+                  <img src={m.media_url || m.content!} alt="GIF" className="rounded-2xl max-w-full max-h-64 shadow-soft" />
                 ) : (
                   <div className={`px-3.5 py-2 rounded-2xl text-sm whitespace-pre-wrap leading-relaxed ${
                     mine ? `${theme.bubbleMineClass} rounded-br-md` : `${theme.bubbleTheirsClass} rounded-bl-md`
@@ -404,11 +404,11 @@ const ChatView = ({ conversationId, conversation, onBack }: {
         currentTheme={conversation?.theme || "watercolor"}
         onPickEmoji={(e) => setText((t) => t + e)}
         onPickGif={(url) => {
-          sendDirect(url);
+          sendDirect("GIF", "gif", url);
           setExtrasOpen(false);
         }}
         onPickSticker={(emoji) => {
-          sendDirect(`sticker:${emoji}`);
+          sendDirect(`sticker:${emoji}`, "sticker");
           heartBurst();
           setExtrasOpen(false);
         }}
