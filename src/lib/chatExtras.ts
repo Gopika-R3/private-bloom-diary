@@ -129,21 +129,17 @@ export const getChatTheme = (id?: string | null): ChatTheme =>
   CHAT_THEMES.find((t) => t.id === id) || CHAT_THEMES[0];
 
 // --- Tenor proxied via our edge function (TENOR_API_KEY lives server-side) ---
-import { supabase } from "@/integrations/supabase/client";
 
 export type TenorGif = { id: string; preview: string; full: string; alt: string };
 
 export const searchGifs = async (query: string, limit = 24): Promise<TenorGif[]> => {
   try {
-    const { data, error } = await supabase.functions.invoke("tenor-search", {
-      body: null,
-      method: "GET" as any,
-    } as any).catch(() => ({ data: null, error: new Error("invoke failed") } as any));
-    // supabase.functions.invoke doesn't easily pass query params, so call by URL instead:
-    const projectRef = (import.meta as any).env?.VITE_SUPABASE_PROJECT_ID || "";
-    const base = (import.meta as any).env?.VITE_SUPABASE_URL || `https://${projectRef}.supabase.co`;
+    const env = (import.meta as any).env || {};
+    const projectRef = env.VITE_SUPABASE_PROJECT_ID || "";
+    const base = env.VITE_SUPABASE_URL || (projectRef ? `https://${projectRef}.supabase.co` : "");
+    const anon = env.VITE_SUPABASE_PUBLISHABLE_KEY || "";
+    if (!base) return [];
     const url = `${base}/functions/v1/tenor-search?q=${encodeURIComponent(query.trim())}&limit=${limit}`;
-    const anon = (import.meta as any).env?.VITE_SUPABASE_PUBLISHABLE_KEY || "";
     const res = await fetch(url, {
       headers: anon ? { Authorization: `Bearer ${anon}`, apikey: anon } : {},
     });
