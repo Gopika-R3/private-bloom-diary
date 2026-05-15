@@ -720,6 +720,8 @@ export type Database = {
         Args: { _key: string; _user_id: string }
         Returns: undefined
       }
+      claim_daily_quest: { Args: { _quest_id: string }; Returns: Json }
+      claim_streak_chest: { Args: { _chest_day: number }; Returns: Json }
       find_profile_by_invite: {
         Args: { _code: string }
         Returns: {
@@ -738,6 +740,26 @@ export type Database = {
       is_conversation_member: {
         Args: { _conv_id: string; _user_id: string }
         Returns: boolean
+      }
+      seed_daily_quests: {
+        Args: never
+        Returns: {
+          claimed: boolean
+          completed: boolean
+          created_at: string
+          id: string
+          progress: number
+          quest_date: string
+          quest_key: string
+          target: number
+          user_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "daily_quests"
+          isOneToOne: false
+          isSetofReturn: true
+        }
       }
       set_presence: { Args: { _online: boolean }; Returns: undefined }
     }

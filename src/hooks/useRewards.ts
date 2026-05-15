@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "./useAuth";
-import { getLeagueForXp } from "@/lib/rewards";
+import { getLeagueForXp, STREAK_CHESTS } from "@/lib/rewards";
 
 export const useUserXp = () => {
   const { user } = useAuth();
@@ -52,27 +52,13 @@ export const useClaimChest = () => {
       quantity?: number;
     }) => {
       if (!user) throw new Error("Not authenticated");
-      // Try insert; on conflict bump quantity
-      const { data: existing } = await supabase
-        .from("user_inventory")
-        .select("id, quantity")
-        .eq("user_id", user.id)
-        .eq("item_type", itemType)
-        .eq("item_id", itemId)
-        .maybeSingle();
-
-      if (existing) {
-        const { error } = await supabase
-          .from("user_inventory")
-          .update({ quantity: existing.quantity + quantity })
-          .eq("id", existing.id);
-        if (error) throw error;
-      } else {
-        const { error } = await supabase
-          .from("user_inventory")
-          .insert({ user_id: user.id, item_type: itemType, item_id: itemId, quantity });
-        if (error) throw error;
-      }
+      const chest = STREAK_CHESTS.find(
+        (c) => c.itemType === itemType && c.itemId === itemId
+      );
+      if (!chest) throw new Error("Unknown chest");
+      const { error } = await supabase.rpc("claim_streak_chest", { _chest_day: chest.day });
+      if (error) throw error;
+      void quantity; // server uses catalog quantity
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["user-inventory"] }),
   });
