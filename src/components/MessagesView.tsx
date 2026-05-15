@@ -477,6 +477,7 @@ const ChatView = ({ conversationId, conversation, onBack }: {
 const VoiceBubble = ({ url, mine, themeBubble, duration }: { url: string; mine: boolean; themeBubble: string; duration: string }) => {
   const audioRef = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
+  const signed = useSignedMediaUrl(url);
   const toggle = () => {
     const a = audioRef.current;
     if (!a) return;
@@ -498,7 +499,7 @@ const VoiceBubble = ({ url, mine, themeBubble, duration }: { url: string; mine: 
         ))}
       </div>
       <span className="text-[10px] opacity-70">{duration}</span>
-      <SignedAudio ref={audioRef} src={url} onEnded={() => setPlaying(false)} />
+      <audio ref={audioRef} src={signed} onEnded={() => setPlaying(false)} preload="metadata" />
     </div>
   );
 };
