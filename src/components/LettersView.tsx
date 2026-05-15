@@ -8,6 +8,7 @@ import {
   MoveRight,
   PenLine,
   X,
+  Eye,
 } from "lucide-react";
 import { useEntries, useDeleteEntry, useUpdateEntry } from "@/hooks/useEntries";
 import { useFolders, useCreateFolder, useDeleteFolder, ensureTemplateFolder } from "@/hooks/useFolders";
@@ -15,6 +16,10 @@ import { JOURNAL_TEMPLATES, decodeJournalTags, encodeJournalTags, getTemplate } 
 import { useAuth } from "@/hooks/useAuth";
 import { formatDistanceToNow } from "date-fns";
 import JournalComposer from "./JournalComposer";
+import BlockRenderer from "./journal/BlockRenderer";
+import { getWallpaper } from "@/lib/wallpapers";
+import type { Block } from "@/lib/blocks";
+import type { Database } from "@/integrations/supabase/types";
 import { toast } from "sonner";
 
 interface Props {
@@ -31,6 +36,8 @@ type FolderCard = {
   isCustom: boolean;
 };
 
+type JournalEntry = Database["public"]["Tables"]["journal_entries"]["Row"];
+
 const LettersView = ({ onClose }: Props) => {
   const { user } = useAuth();
   const { data: entries } = useEntries();
@@ -42,6 +49,9 @@ const LettersView = ({ onClose }: Props) => {
 
   const [openId, setOpenId] = useState<string | null>(null);
   const [composerTemplate, setComposerTemplate] = useState<string | null>(null);
+  const [composerFolderId, setComposerFolderId] = useState<string | null>(null);
+  const [editingEntry, setEditingEntry] = useState<JournalEntry | null>(null);
+  const [viewingEntry, setViewingEntry] = useState<JournalEntry | null>(null);
   const [showNewFolder, setShowNewFolder] = useState(false);
   const [newName, setNewName] = useState("");
   const [newEmoji, setNewEmoji] = useState("📁");
@@ -120,6 +130,7 @@ const LettersView = ({ onClose }: Props) => {
   };
 
   const handleWriteIn = async (card: FolderCard) => {
+    setComposerFolderId(card.realFolderId);
     setComposerTemplate(card.templateKey || "blank");
   };
 
