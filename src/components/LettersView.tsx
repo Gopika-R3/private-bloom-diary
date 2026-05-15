@@ -3,7 +3,6 @@ import {
   ChevronLeft,
   Mail,
   Plus,
-  Folder,
   FolderPlus,
   Trash2,
   MoveRight,
