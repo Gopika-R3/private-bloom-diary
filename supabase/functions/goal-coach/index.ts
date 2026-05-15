@@ -112,20 +112,20 @@ Deno.serve(async (req) => {
       last_checkin_date: today,
     }).eq("id", goal_id);
 
-    // Award XP — ensure row exists, then increment
-    const { data: cur } = await supabase
+    // Award XP via admin client (RLS no longer permits client writes to user_xp)
+    const { data: cur } = await admin
       .from("user_xp")
       .select("xp, gems, week_xp")
       .eq("user_id", user.id)
       .maybeSingle();
     if (cur) {
-      await supabase.from("user_xp").update({
+      await admin.from("user_xp").update({
         xp: (cur.xp || 0) + totalXp,
         gems: (cur.gems || 0) + gems,
         week_xp: (cur.week_xp || 0) + totalXp,
       }).eq("user_id", user.id);
     } else {
-      await supabase.from("user_xp").insert({
+      await admin.from("user_xp").insert({
         user_id: user.id,
         xp: totalXp,
         gems,
