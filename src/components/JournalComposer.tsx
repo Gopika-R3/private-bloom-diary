@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { X, Send, Loader2, Share2, ChevronLeft, Mail, Palette } from "lucide-react";
 import { JOURNAL_TEMPLATES, getTemplate, encodeJournalTags, decodeJournalTags } from "@/lib/journalThemes";
 import { getWallpaper } from "@/lib/wallpapers";
@@ -59,6 +59,18 @@ const JournalComposer = ({
 
   const wallpaper = getWallpaper(themeId);
   const template = getTemplate(templateId);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const tags = editEntry ? decodeJournalTags(editEntry.tags) : null;
+    setStep(initialTemplate || editEntry ? "write" : "template");
+    setThemeId(initialTheme || tags?.themeId || (isLetter ? "sakura" : "kraft"));
+    setTemplateId(initialTemplate || tags?.templateId || (isLetter ? "letter" : "blank"));
+    setTitle(editEntry?.title || "");
+    setBlocks(((editEntry as any)?.blocks as Block[] | null) || (editEntry?.content ? [{ id: crypto.randomUUID(), type: "text", text: editEntry.content }] : emptyDoc()));
+    setIsShared(!!editEntry?.is_shared);
+    setShowWallpaper(false);
+  }, [isOpen, editEntry?.id, initialTemplate, initialTheme, isLetter]);
 
   if (!isOpen) return null;
 
