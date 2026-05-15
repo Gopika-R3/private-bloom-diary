@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Image, Film, Heart, Star, X, Play } from "lucide-react";
-import { useMediaEntries, useFavoriteEntries, useOnThisDay, useToggleFavorite } from "@/hooks/useEntries";
+import { Image, Film, Heart, Star, X, Play, Plus } from "lucide-react";
+import { useEntries, useMediaEntries, useFavoriteEntries, useOnThisDay, useToggleFavorite } from "@/hooks/useEntries";
 import { formatDistanceToNow } from "date-fns";
+import JournalComposer from "./JournalComposer";
 
 const typeEmoji: Record<string, string> = {
   stories: "📖", thoughts: "💭", mood: "🌈", quotes: "✨",
@@ -9,24 +10,37 @@ const typeEmoji: Record<string, string> = {
 };
 
 const GalleryView = () => {
+  const { data: posts } = useEntries("posts");
   const { data: mediaEntries, isLoading } = useMediaEntries();
   const { data: favorites } = useFavoriteEntries();
   const { data: onThisDay } = useOnThisDay();
   const toggleFavorite = useToggleFavorite();
   const [activeFilter, setActiveFilter] = useState<"all" | "photos" | "videos" | "favorites">("all");
   const [lightboxEntry, setLightboxEntry] = useState<any>(null);
+  const [composerOpen, setComposerOpen] = useState(false);
+
+  const postMedia = (mediaEntries || []).filter((e) => e.entry_type === "posts");
+  const postFavorites = (favorites || []).filter((e) => e.entry_type === "posts");
 
   const filteredEntries =
-    activeFilter === "favorites" ? (favorites || []).filter(e => e.media_url) :
-    activeFilter === "photos" ? (mediaEntries || []).filter(e => e.media_type === "image") :
-    activeFilter === "videos" ? (mediaEntries || []).filter(e => e.media_type === "video") :
-    mediaEntries || [];
+    activeFilter === "favorites" ? postFavorites :
+    activeFilter === "photos" ? postMedia.filter(e => e.media_type === "image") :
+    activeFilter === "videos" ? postMedia.filter(e => e.media_type === "video") :
+    posts || [];
 
   return (
     <div className="space-y-6 animate-fade-in-up">
-      <div className="space-y-1">
-        <h2 className="font-display text-2xl font-bold text-foreground">Gallery</h2>
-        <p className="text-muted-foreground text-sm">Your memories, beautifully kept</p>
+      <div className="flex items-center justify-between">
+        <div className="space-y-1">
+          <h2 className="font-display text-2xl font-bold text-foreground">Posts</h2>
+          <p className="text-muted-foreground text-sm">Photos, videos, notes, GIFs, stickers — anything</p>
+        </div>
+        <button
+          onClick={() => setComposerOpen(true)}
+          className="w-10 h-10 rounded-full gradient-sunset text-primary-foreground flex items-center justify-center shadow-soft"
+        >
+          <Plus className="w-4 h-4" />
+        </button>
       </div>
 
       {/* On This Day */}
@@ -86,17 +100,22 @@ const GalleryView = () => {
             <button
               key={entry.id}
               onClick={() => setLightboxEntry(entry)}
-              className="relative aspect-square rounded-xl overflow-hidden group"
+              className="relative aspect-square rounded-xl overflow-hidden group bg-muted/40 p-2 text-left"
             >
-              {entry.media_type === "video" ? (
+              {entry.media_url && entry.media_type === "video" ? (
                 <>
                   <video src={entry.media_url!} className="w-full h-full object-cover" />
                   <div className="absolute inset-0 flex items-center justify-center bg-foreground/20">
                     <Play className="w-8 h-8 text-background fill-background/80" />
                   </div>
                 </>
-              ) : (
+              ) : entry.media_url ? (
                 <img src={entry.media_url!} alt="" className="w-full h-full object-cover" />
+              ) : (
+                <div className="h-full flex flex-col justify-between p-2">
+                  <p className="font-display text-sm font-semibold text-foreground line-clamp-2">{entry.title || "Post"}</p>
+                  <p className="text-xs text-muted-foreground line-clamp-5 whitespace-pre-wrap">{entry.content}</p>
+                </div>
               )}
               <div className="absolute inset-0 bg-gradient-to-t from-foreground/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
               {entry.is_favorite && (
@@ -125,11 +144,11 @@ const GalleryView = () => {
             <X className="w-6 h-6" />
           </button>
           <div className="max-w-lg w-full mx-4 space-y-4">
-            {lightboxEntry.media_type === "video" ? (
+            {lightboxEntry.media_url && lightboxEntry.media_type === "video" ? (
               <video src={lightboxEntry.media_url} className="w-full rounded-2xl" controls autoPlay />
-            ) : (
+            ) : lightboxEntry.media_url ? (
               <img src={lightboxEntry.media_url} alt="" className="w-full rounded-2xl" />
-            )}
+            ) : null}
             <div className="glass rounded-2xl p-4 space-y-2">
               {lightboxEntry.title && (
                 <h3 className="font-display font-semibold text-foreground">{lightboxEntry.title}</h3>
@@ -160,6 +179,14 @@ const GalleryView = () => {
           </div>
         </div>
       )}
+
+      <JournalComposer
+        isOpen={composerOpen}
+        onClose={() => setComposerOpen(false)}
+        variant="journal"
+        entryType="posts"
+        initialTemplate="blank"
+      />
     </div>
   );
 };
