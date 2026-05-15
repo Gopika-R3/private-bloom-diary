@@ -27,8 +27,8 @@ const AccountSwitcher = () => {
     try {
       await captureCurrent();
       await switchTo(userId);
-      toast.success("Switched account");
-      setOpen(false);
+      toast("Sign in to continue", { description: "For your security, switching accounts requires re-authentication." });
+      navigate("/auth");
     } catch (e: any) {
       toast.error(e.message || "Could not switch — please sign in again");
       navigate("/auth");
