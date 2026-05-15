@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { X, Send, Loader2, Share2, ChevronLeft, Mail, Palette, Smile } from "lucide-react";
+import { X, Send, Loader2, Share2, ChevronLeft, Mail, Palette } from "lucide-react";
 import { JOURNAL_TEMPLATES, getTemplate, encodeJournalTags, decodeJournalTags } from "@/lib/journalThemes";
 import { getWallpaper } from "@/lib/wallpapers";
 import { useCreateEntry, useUpdateEntry } from "@/hooks/useEntries";
