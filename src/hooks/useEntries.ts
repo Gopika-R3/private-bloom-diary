@@ -144,6 +144,7 @@ export const useCreateEntry = () => {
       tags,
       unlockAt,
       folderId,
+      blocks,
     }: {
       entryType: EntryType;
       content: string;
@@ -155,6 +156,7 @@ export const useCreateEntry = () => {
       tags?: string[];
       unlockAt?: string;
       folderId?: string;
+      blocks?: unknown;
     }) => {
       if (!user) throw new Error("Not authenticated");
 
@@ -172,6 +174,7 @@ export const useCreateEntry = () => {
           tags: tags || null,
           unlock_at: unlockAt ? new Date(unlockAt).toISOString() : null,
           folder_id: folderId || null,
+          blocks: (blocks as never) ?? null,
         })
         .select()
         .single();
