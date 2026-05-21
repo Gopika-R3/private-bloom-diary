@@ -406,7 +406,8 @@ const ChatView = ({ conversationId, conversation, onBack }: {
         currentTheme={conversation?.theme || "watercolor"}
         onPickEmoji={(e) => setText((t) => t + e)}
         onPickGif={(url) => {
-          sendDirect("GIF", "gif", url);
+          // Store the external GIF URL as content so the renderer can show it directly
+          sendDirect(url, "gif");
           setExtrasOpen(false);
         }}
         onPickSticker={(emoji) => {
