@@ -134,6 +134,9 @@ export type TenorGif = { id: string; preview: string; full: string; alt: string 
 
 export const searchGifs = async (query: string, limit = 24): Promise<TenorGif[]> => {
   try {
+    const { supabase } = await import("@/integrations/supabase/client");
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) return [];
     const env = (import.meta as any).env || {};
     const projectRef = env.VITE_SUPABASE_PROJECT_ID || "";
     const base = env.VITE_SUPABASE_URL || (projectRef ? `https://${projectRef}.supabase.co` : "");
@@ -141,7 +144,7 @@ export const searchGifs = async (query: string, limit = 24): Promise<TenorGif[]>
     if (!base) return [];
     const url = `${base}/functions/v1/tenor-search?q=${encodeURIComponent(query.trim())}&limit=${limit}`;
     const res = await fetch(url, {
-      headers: anon ? { Authorization: `Bearer ${anon}`, apikey: anon } : {},
+      headers: { Authorization: `Bearer ${session.access_token}`, apikey: anon },
     });
     if (!res.ok) return [];
     const json = await res.json();
