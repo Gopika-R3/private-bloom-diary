@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { Plus, Flame, Target, Trash2, Sparkles, X, Trophy, ChevronLeft } from "lucide-react";
 import { useGoals, useCreateGoal, useDeleteGoal, useGoalCheckIn, useGoalCheckins, Goal } from "@/hooks/useGoals";
 import { formatDistanceToNow } from "date-fns";
@@ -146,15 +147,16 @@ const GoalDetail = ({ goalId, onClose }: { goalId: string; onClose: () => void }
   };
 
   if (!goal) {
-    return (
-      <div className="fixed inset-0 z-[70] bg-background flex items-center justify-center">
+    return createPortal(
+      <div className="fixed inset-0 z-[200] bg-background flex items-center justify-center">
         <button onClick={onClose} className="text-sm text-muted-foreground hover:text-foreground">Back to goals</button>
-      </div>
+      </div>,
+      document.body
     );
   }
 
-  return (
-    <div className="fixed inset-0 z-[70] bg-background overflow-y-auto">
+  return createPortal(
+    <div className="fixed inset-0 z-[200] bg-background overflow-y-auto">
       <div className="sticky top-0 z-10 bg-background/95 backdrop-blur-xl border-b border-border/40">
         <div className="max-w-2xl mx-auto px-4 py-3 flex items-center gap-3">
           <button onClick={onClose} className="p-2 rounded-xl hover:bg-muted/60">
@@ -234,7 +236,8 @@ const GoalDetail = ({ goalId, onClose }: { goalId: string; onClose: () => void }
           ))}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 
