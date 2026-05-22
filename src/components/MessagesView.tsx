@@ -442,7 +442,7 @@ const ChatView = ({ conversationId, conversation, onBack }: {
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(); } }}
             rows={1}
             placeholder="Message…"
-            className="flex-1 resize-none bg-muted/40 px-3 py-2 rounded-2xl border border-border/50 text-sm focus:outline-none focus:border-primary/50 max-h-32"
+            className="flex-1 min-w-0 resize-none bg-muted/40 px-3 py-2 rounded-2xl border border-border/50 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/50 max-h-32"
           />
           {text.trim() ? (
             <button
