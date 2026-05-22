@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { X, Trash2, Eye, Send } from "lucide-react";
-import { Story, useDeleteStory, useMarkStoryViewed, useStoryViewers } from "@/hooks/useStories";
+import { X, Trash2, Eye, Send, Heart } from "lucide-react";
+import { Story, useDeleteStory, useMarkStoryViewed, useStoryViewers, useStoryLike } from "@/hooks/useStories";
 import { useAuth } from "@/hooks/useAuth";
 import { useOpenDM, useSendMessage } from "@/hooks/useMessaging";
 import { toast } from "sonner";
@@ -34,6 +34,7 @@ const StoryViewer = ({
   const group = groups[u];
   const story = group?.stories[s];
   const isMine = story?.user_id === user?.id;
+  const like = useStoryLike(story?.id || null);
 
   // Mark viewed
   useEffect(() => {
@@ -174,6 +175,14 @@ const StoryViewer = ({
               placeholder={`Reply to ${group.display_name}…`}
               className="min-w-0 flex-1 bg-white/10 text-white placeholder:text-white/60 border border-white/20 rounded-full px-4 py-3 text-sm focus:outline-none focus:border-white/50 backdrop-blur"
             />
+            <button
+              onClick={() => like.toggle.mutate()}
+              disabled={like.toggle.isPending}
+              className="w-10 h-10 rounded-full bg-white/10 backdrop-blur flex items-center justify-center text-white hover:bg-white/20 disabled:opacity-50"
+              aria-label={like.data?.liked ? "Unlike" : "Like"}
+            >
+              <Heart className={`w-5 h-5 ${like.data?.liked ? "fill-red-500 text-red-500" : ""}`} />
+            </button>
             <button
               onClick={sendReply}
               disabled={!replyText.trim() || send.isPending}

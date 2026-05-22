@@ -139,6 +139,39 @@ export const useDeleteStory = () => {
   });
 };
 
+/** Like state for the current user on a story */
+export const useStoryLike = (storyId: string | null) => {
+  const { user } = useAuth();
+  const qc = useQueryClient();
+
+  const query = useQuery({
+    queryKey: ["story-like", storyId, user?.id],
+    queryFn: async () => {
+      if (!storyId || !user) return { liked: false, count: 0 };
+      const [mine, all] = await Promise.all([
+        supabase.from("story_likes").select("story_id").eq("story_id", storyId).eq("user_id", user.id).maybeSingle(),
+        supabase.from("story_likes").select("story_id", { count: "exact", head: true }).eq("story_id", storyId),
+      ]);
+      return { liked: !!mine.data, count: all.count || 0 };
+    },
+    enabled: !!storyId && !!user,
+  });
+
+  const toggle = useMutation({
+    mutationFn: async () => {
+      if (!storyId || !user) return;
+      if (query.data?.liked) {
+        await supabase.from("story_likes").delete().eq("story_id", storyId).eq("user_id", user.id);
+      } else {
+        await supabase.from("story_likes").insert({ story_id: storyId, user_id: user.id });
+      }
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["story-like", storyId] }),
+  });
+
+  return { ...query, toggle };
+};
+
 /** Group active stories by user for the StoriesBar */
 export const groupStoriesByUser = (stories: Story[]) => {
   const map = new Map<string, Story[]>();
