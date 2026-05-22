@@ -322,8 +322,8 @@ const ChatView = ({ conversationId, conversation, onBack }: {
   const memberMap = new Map((conversation?.members || []).map((m) => [m.user_id, m.display_name]));
 
   return (
-    <div className="flex flex-col h-[calc(100vh-9rem)] animate-fade-in-up rounded-2xl overflow-hidden border border-border/40 shadow-soft">
-      <div className="flex items-center gap-3 px-3 py-3 border-b border-border/40 bg-card/80 backdrop-blur-xl">
+    <div className="fixed inset-0 z-[70] flex flex-col bg-background animate-fade-in-up">
+      <div className="flex items-center gap-3 px-3 py-3 border-b border-border/40 bg-card/95 backdrop-blur-xl">
         <button onClick={onBack} className="p-1.5 rounded-lg hover:bg-muted/60">
           <ArrowLeft className="w-5 h-5 text-foreground" />
         </button>
@@ -371,7 +371,7 @@ const ChatView = ({ conversationId, conversation, onBack }: {
             <div key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
               <div className={`max-w-[78%] ${mine ? "items-end" : "items-start"} flex flex-col`}>
                 {conversation?.is_group && !mine && (
-                  <p className="text-[10px] text-muted-foreground mb-0.5 px-1">{memberMap.get(m.sender_id) || "Friend"}</p>
+                  <p className={`text-[10px] mb-0.5 px-1 ${theme.mutedFgClass}`}>{memberMap.get(m.sender_id) || "Friend"}</p>
                 )}
                 {isVoice ? (
                   <VoiceBubble url={m.media_url!} mine={mine} themeBubble={mine ? theme.bubbleMineClass : theme.bubbleTheirsClass} duration={m.content || ""} />
