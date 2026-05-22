@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Smile, Image as ImageIcon, Sparkles, Palette, X } from "lucide-react";
+import { Smile, Image as ImageIcon, Sparkles, Palette, X, RefreshCw } from "lucide-react";
+import { toast } from "sonner";
 import { EMOJI_GROUPS, STICKER_PACKS, CHAT_THEMES, searchGifs, TenorGif } from "@/lib/chatExtras";
 
 type Tab = "emoji" | "gif" | "sticker" | "theme";
@@ -107,13 +108,7 @@ const ChatExtras = ({
             ) : (
               <div className="grid grid-cols-3 gap-2">
                 {gifs.map((g) => (
-                  <button
-                    key={g.id}
-                    onClick={() => onPickGif(g.full)}
-                    className="aspect-square rounded-xl overflow-hidden hover:ring-2 hover:ring-primary/50 transition-all"
-                  >
-                    <img src={g.preview} alt={g.alt} className="w-full h-full object-cover" loading="lazy" />
-                  </button>
+                  <GifThumb key={g.id} gif={g} onPick={() => onPickGif(g.full)} />
                 ))}
               </div>
             )}
@@ -180,5 +175,46 @@ const TabBtn = ({ active, onClick, icon, label }: { active: boolean; onClick: ()
     {label}
   </button>
 );
+
+const GifThumb = ({ gif, onPick }: { gif: TenorGif; onPick: () => void }) => {
+  const [errored, setErrored] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
+  if (errored) {
+    return (
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          setErrored(false);
+          setAttempt((a) => a + 1);
+        }}
+        className="aspect-square rounded-xl bg-muted/60 flex flex-col items-center justify-center gap-1 text-[10px] text-muted-foreground hover:bg-muted"
+      >
+        <RefreshCw className="w-4 h-4" />
+        Retry
+      </button>
+    );
+  }
+
+  return (
+    <button
+      onClick={onPick}
+      className="aspect-square rounded-xl overflow-hidden hover:ring-2 hover:ring-primary/50 transition-all"
+    >
+      <img
+        key={attempt}
+        src={gif.preview}
+        alt={gif.alt}
+        className="w-full h-full object-cover"
+        loading="lazy"
+        onError={() => {
+          setErrored(true);
+          toast.error("Couldn't load GIF", { description: "Tap retry to try again." });
+        }}
+      />
+    </button>
+  );
+};
 
 export default ChatExtras;
