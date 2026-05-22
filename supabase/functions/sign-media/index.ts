@@ -75,17 +75,18 @@ Deno.serve(async (req) => {
       if (ownerId === user.id) {
         allowed = true;
       } else if (isMutual(ownerId)) {
-        // Mutual: allow if a story / shared entry / avatar references it, or message in shared conv
-        const fullUrlSuffix = `/media/${path}`;
+        // Mutual: allow if a story / shared entry / avatar references it, or message in shared conv.
+        // Media references may be stored as either the bare storage path ("uid/file.png")
+        // or a legacy full URL containing "/media/uid/file.png".
         const [storyRef, sharedEntryRef, avatarRef, msgRef] = await Promise.all([
           admin.from("stories").select("id").eq("user_id", ownerId)
-            .ilike("media_url", `%${fullUrlSuffix}`).limit(1).maybeSingle(),
+            .or(`media_url.eq.${path},media_url.ilike.%/media/${path}`).limit(1).maybeSingle(),
           admin.from("journal_entries").select("id").eq("user_id", ownerId).eq("is_shared", true)
-            .or(`media_url.ilike.%${fullUrlSuffix},media_items::text.ilike.%${fullUrlSuffix}%`).limit(1).maybeSingle(),
+            .or(`media_url.eq.${path},media_url.ilike.%/media/${path},media_items::text.ilike.%${path}%`).limit(1).maybeSingle(),
           admin.from("profiles").select("user_id").eq("user_id", ownerId)
-            .ilike("avatar_url", `%${fullUrlSuffix}`).limit(1).maybeSingle(),
+            .or(`avatar_url.eq.${path},avatar_url.ilike.%/media/${path}`).limit(1).maybeSingle(),
           admin.from("messages").select("conversation_id").eq("sender_id", ownerId)
-            .ilike("media_url", `%${fullUrlSuffix}`).limit(5),
+            .or(`media_url.eq.${path},media_url.ilike.%/media/${path}`).limit(5),
         ]);
         if (storyRef.data || sharedEntryRef.data || avatarRef.data) {
           allowed = true;
