@@ -147,14 +147,14 @@ const GoalDetail = ({ goalId, onClose }: { goalId: string; onClose: () => void }
 
   if (!goal) {
     return (
-      <div className="fixed inset-0 z-50 bg-background flex items-center justify-center">
+      <div className="fixed inset-0 z-[70] bg-background flex items-center justify-center">
         <button onClick={onClose} className="text-sm text-muted-foreground hover:text-foreground">Back to goals</button>
       </div>
     );
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-background overflow-y-auto">
+    <div className="fixed inset-0 z-[70] bg-background overflow-y-auto">
       <div className="sticky top-0 z-10 bg-background/95 backdrop-blur-xl border-b border-border/40">
         <div className="max-w-2xl mx-auto px-4 py-3 flex items-center gap-3">
           <button onClick={onClose} className="p-2 rounded-xl hover:bg-muted/60">
