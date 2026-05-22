@@ -2,28 +2,40 @@
 
 export const EMOJI_GROUPS: { label: string; emojis: string[] }[] = [
   {
-    label: "Smileys",
-    emojis: "😀 😁 😂 🤣 😊 😍 🥰 😘 😎 🤗 🤔 😴 😌 🙃 😇 🥺 😢 😭 😤 😅 🤤 🥳 🤩 😏".split(" "),
+    label: "Smileys & People",
+    emojis: "😀 😃 😄 😁 😆 😅 🤣 😂 🙂 🙃 🫠 😉 😊 😇 🥰 😍 🤩 😘 😗 ☺️ 😚 😙 🥲 😋 😛 😜 🤪 😝 🤑 🤗 🤭 🫢 🫣 🤫 🤔 🫡 🤐 🤨 😐 😑 😶 🫥 😶‍🌫️ 😏 😒 🙄 😬 😮‍💨 🤥 😌 😔 😪 🤤 😴 😷 🤒 🤕 🤢 🤮 🤧 🥵 🥶 🥴 😵 😵‍💫 🤯 🤠 🥳 🥸 😎 🤓 🧐 😕 🫤 😟 🙁 ☹️ 😮 😯 😲 😳 🥺 🥹 😦 😧 😨 😰 😥 😢 😭 😱 😖 😣 😞 😓 😩 😫 🥱 😤 😡 😠 🤬 😈 👿 💀 ☠️ 💩 🤡 👹 👺 👻 👽 👾 🤖 😺 😸 😹 😻 😼 😽 🙀 😿 😾".split(" "),
   },
   {
-    label: "Hearts",
-    emojis: "❤️ 🧡 💛 💚 💙 💜 🤍 🖤 🤎 💖 💗 💕 💞 💓 💘 💝 💟 ♥️".split(" "),
+    label: "Hearts & Love",
+    emojis: "❤️ 🧡 💛 💚 💙 💜 🤎 🖤 🤍 ❤️‍🔥 ❤️‍🩹 💔 💕 💞 💓 💗 💖 💘 💝 💟 ♥️ 💌 💋 😻 🥰 😍".split(" "),
   },
   {
-    label: "Hands",
-    emojis: "👍 👎 👏 🙌 👋 🤝 🙏 ✌️ 🤞 🤟 🫶 🤲 💪 👊 ✊ ☝️".split(" "),
+    label: "Gestures & Body",
+    emojis: "👋 🤚 🖐️ ✋ 🖖 🫱 🫲 🫳 🫴 👌 🤌 🤏 ✌️ 🤞 🫰 🤟 🤘 🤙 👈 👉 👆 🖕 👇 ☝️ 👍 👎 ✊ 👊 🤛 🤜 👏 🙌 🫶 👐 🤲 🤝 🙏 ✍️ 💅 🤳 💪 🦾 🦿 🦵 🦶 👂 🦻 👃 🧠 🫀 🫁 🦷 🦴 👀 👁️ 👅 👄 🫦".split(" "),
   },
   {
-    label: "Nature",
-    emojis: "🌸 🌷 🌹 🌻 🌼 🌺 🍀 🌿 🍃 🌱 🌳 🌲 🌴 🍄 ⭐ 🌟 ✨ 💫 🌙 ☀️ 🌈 ❄️ ☁️ 🌊".split(" "),
+    label: "Animals & Nature",
+    emojis: "🐶 🐱 🐭 🐹 🐰 🦊 🐻 🐼 🐻‍❄️ 🐨 🐯 🦁 🐮 🐷 🐸 🐵 🙈 🙉 🙊 🐒 🐔 🐧 🐦 🐤 🦆 🦅 🦉 🦇 🐺 🐗 🐴 🦄 🐝 🦋 🐛 🐞 🐢 🐍 🦖 🐙 🦑 🦐 🐠 🐟 🐬 🐳 🐋 🦈 🐊 🐅 🐆 🦓 🦍 🐘 🦛 🦏 🐪 🐫 🦒 🦘 🐎 🐖 🐏 🐑 🦙 🐐 🦌 🐕 🐩 🦮 🐈 🐓 🦃 🦚 🦜 🦢 🦩 🕊️ 🐇 🦝 🦨 🦡 🦦 🦥 🐁 🐀 🐿️ 🦔 🌵 🎄 🌲 🌳 🌴 🌱 🌿 ☘️ 🍀 🎍 🎋 🍃 🍂 🍁 🌾 🌺 🌻 🌹 🥀 🌷 🌼 🌸 💐 🍄 🐚 🪨 🪵 🌍 🌎 🌏 🌕 🌖 🌗 🌘 🌑 🌒 🌓 🌔 🌙 ⭐ 🌟 ✨ 💫 ☀️ 🌤️ ⛅ 🌥️ ☁️ 🌦️ 🌧️ ⛈️ 🌩️ 🌨️ ❄️ ☃️ ⛄ 🌬️ 💨 🌪️ 🌫️ 🌈 ☔ 💧 💦 🌊".split(" "),
   },
   {
-    label: "Food",
-    emojis: "☕ 🍵 🍰 🧁 🍪 🍩 🍓 🍒 🍑 🥐 🍞 🍕 🍔 🍜 🍣 🍫 🍦 🍯 🥑".split(" "),
+    label: "Food & Drink",
+    emojis: "🍏 🍎 🍐 🍊 🍋 🍌 🍉 🍇 🍓 🫐 🍈 🍒 🍑 🥭 🍍 🥥 🥝 🍅 🍆 🥑 🥦 🥬 🥒 🌶️ 🫑 🌽 🥕 🫒 🧄 🧅 🥔 🍠 🥐 🥯 🍞 🥖 🥨 🧀 🥚 🍳 🧈 🥞 🧇 🥓 🥩 🍗 🍖 🦴 🌭 🍔 🍟 🍕 🥪 🥙 🧆 🌮 🌯 🫔 🥗 🥘 🫕 🥫 🍝 🍜 🍲 🍛 🍣 🍱 🥟 🦪 🍤 🍙 🍚 🍘 🍥 🥠 🥮 🍢 🍡 🍧 🍨 🍦 🥧 🧁 🍰 🎂 🍮 🍭 🍬 🍫 🍿 🍩 🍪 🌰 🥜 🍯 🥛 🍼 🫖 ☕ 🍵 🧃 🥤 🧋 🍶 🍺 🍻 🥂 🍷 🥃 🍸 🍹 🧉 🍾".split(" "),
   },
   {
-    label: "Activities",
-    emojis: "📔 📖 ✏️ 🖋️ 🎨 🎵 🎶 🎧 📷 🎬 🎮 🏞️ 🧘 💤 🛁 🌌".split(" "),
+    label: "Activities & Sports",
+    emojis: "⚽ 🏀 🏈 ⚾ 🥎 🎾 🏐 🏉 🥏 🎱 🪀 🏓 🏸 🥅 🏒 🏑 🥍 🏏 🪃 🥊 🥋 🎽 🛹 🛼 🛷 ⛸️ 🥌 🎿 ⛷️ 🏂 🪂 🏋️ 🤼 🤸 ⛹️ 🤺 🤾 🏌️ 🏇 🧘 🏄 🏊 🤽 🚣 🧗 🚵 🚴 🏆 🥇 🥈 🥉 🏅 🎖️ 🏵️ 🎗️ 🎫 🎟️ 🎪 🤹 🎭 🩰 🎨 🎬 🎤 🎧 🎼 🎹 🥁 🪘 🎷 🎺 🪗 🎸 🪕 🎻 🎲 ♟️ 🎯 🎳 🎮 🎰 🧩".split(" "),
+  },
+  {
+    label: "Travel & Places",
+    emojis: "🚗 🚕 🚙 🚌 🚎 🏎️ 🚓 🚑 🚒 🚐 🛻 🚚 🚛 🚜 🛵 🏍️ 🛺 🚲 🛴 🚨 🚔 🚍 🚘 🚖 🚡 🚠 🚟 🚃 🚋 🚞 🚝 🚄 🚅 🚈 🚂 🚆 🚇 🚊 🚉 ✈️ 🛫 🛬 🛩️ 💺 🛰️ 🚀 🛸 🚁 🛶 ⛵ 🚤 🛥️ 🛳️ ⛴️ 🚢 ⚓ ⛽ 🚧 🚦 🚥 🚏 🗺️ 🗿 🗽 🗼 🏰 🏯 🏟️ 🎡 🎢 🎠 ⛲ ⛱️ 🏖️ 🏝️ 🏜️ 🌋 ⛰️ 🏔️ 🗻 🏕️ ⛺ 🏠 🏡 🏘️ 🏚️ 🏗️ 🏭 🏢 🏬 🏣 🏤 🏥 🏦 🏨 🏪 🏫 🏩 💒 🏛️ ⛪ 🕌 🕍 🛕 🕋 ⛩️ 🛤️ 🛣️ 🗾 🎑 🏞️ 🌅 🌄 🌠 🎇 🎆 🌇 🌆 🏙️ 🌃 🌌 🌉 🌁".split(" "),
+  },
+  {
+    label: "Objects",
+    emojis: "💎 🔔 🔕 🎵 🎶 💰 💸 💳 🧾 💴 💵 💶 💷 🪙 ⚖️ 🪜 🧰 🔧 🪛 🔨 ⚒️ 🛠️ ⛏️ 🪚 🔩 ⚙️ 🪤 🧱 ⛓️ 🧲 🔫 💣 🧨 🪓 🔪 🗡️ ⚔️ 🛡️ 🚬 ⚰️ 🪦 ⚱️ 🏺 🔮 📿 🧿 💈 ⚗️ 🔭 🔬 🕳️ 🩹 🩺 💊 💉 🩸 🧬 🦠 🧫 🧪 🌡️ 🧹 🪠 🧺 🧻 🚽 🚰 🚿 🛁 🛀 🧼 🪥 🪒 🪞 🧴 🛎️ 🔑 🗝️ 🚪 🪑 🛋️ 🛏️ 🛌 🧸 🪆 🖼️ 🪞 🪟 🛍️ 🛒 🎁 🎈 🎏 🎀 🪄 🪅 🎊 🎉 🎎 🏮 🎐 🧧 ✉️ 📩 📨 📧 💌 📥 📤 📦 🏷️ 📪 📫 📬 📭 📮 📯 📜 📃 📄 📑 🧾 📊 📈 📉 🗒️ 🗓️ 📅 📆 📇 🗃️ 🗳️ 🗄️ 📋 📁 📂 🗂️ 🗞️ 📰 📓 📔 📒 📕 📗 📘 📙 📚 📖 🔖 🧷 🔗 📎 🖇️ 📐 📏 🧮 📌 📍 ✂️ 🖊️ 🖋️ ✒️ 🖌️ 🖍️ 📝 ✏️ 🔍 🔎 🔏 🔐 🔒 🔓".split(" "),
+  },
+  {
+    label: "Symbols & Flags",
+    emojis: "💯 🔥 ⭐ 🌟 ✨ ⚡ ☄️ 💥 🔆 ☘️ 🍀 ☮️ ✝️ ☪️ 🕉️ ☸️ ✡️ 🔯 🕎 ☯️ ☦️ 🛐 ⛎ ♈ ♉ ♊ ♋ ♌ ♍ ♎ ♏ ♐ ♑ ♒ ♓ 🆔 ⚛️ ✅ ❌ ❎ ⭕ 🚫 ⛔ 📛 ❗ ❕ ❓ ❔ ‼️ ⁉️ 🔅 〽️ ⚠️ 🚸 🔱 ⚜️ 🔰 ♻️ ✳️ ❇️ ©️ ®️ ™️ 🏁 🚩 🎌 🏴 🏳️ 🏳️‍🌈 🏳️‍⚧️ 🏴‍☠️".split(" "),
   },
 ];
 
@@ -78,6 +90,10 @@ export type ChatTheme = {
   bgClass: string;
   bubbleMineClass: string;
   bubbleTheirsClass: string;
+  /** Color class for non-bubble text inside the chat body (sender names, timestamps overlay). */
+  fgClass: string;
+  /** Muted/secondary text color for the chat body. */
+  mutedFgClass: string;
 };
 
 export const CHAT_THEMES: ChatTheme[] = [
@@ -87,6 +103,8 @@ export const CHAT_THEMES: ChatTheme[] = [
     bgClass: "bg-gradient-to-b from-rose-50 via-amber-50 to-purple-50",
     bubbleMineClass: "gradient-sunset text-primary-foreground shadow-soft",
     bubbleTheirsClass: "bg-white/80 backdrop-blur text-foreground border border-rose-100",
+    fgClass: "text-stone-900",
+    mutedFgClass: "text-stone-600",
   },
   {
     id: "sunset",
@@ -94,6 +112,8 @@ export const CHAT_THEMES: ChatTheme[] = [
     bgClass: "bg-gradient-to-b from-orange-100 via-rose-100 to-purple-200",
     bubbleMineClass: "bg-gradient-to-r from-orange-400 to-rose-400 text-white shadow-soft",
     bubbleTheirsClass: "bg-white/85 backdrop-blur text-foreground border border-orange-100",
+    fgClass: "text-stone-900",
+    mutedFgClass: "text-stone-700",
   },
   {
     id: "night",
@@ -101,6 +121,8 @@ export const CHAT_THEMES: ChatTheme[] = [
     bgClass: "bg-gradient-to-b from-indigo-900 via-purple-900 to-slate-900",
     bubbleMineClass: "bg-gradient-to-r from-indigo-400 to-purple-400 text-white shadow-soft",
     bubbleTheirsClass: "bg-white/10 backdrop-blur text-indigo-50 border border-white/10",
+    fgClass: "text-indigo-50",
+    mutedFgClass: "text-indigo-200",
   },
   {
     id: "paper",
@@ -108,6 +130,8 @@ export const CHAT_THEMES: ChatTheme[] = [
     bgClass: "bg-gradient-to-b from-stone-50 to-stone-100",
     bubbleMineClass: "bg-stone-800 text-stone-50 shadow-soft",
     bubbleTheirsClass: "bg-white text-stone-800 border border-stone-200",
+    fgClass: "text-stone-900",
+    mutedFgClass: "text-stone-600",
   },
   {
     id: "ocean",
@@ -115,6 +139,8 @@ export const CHAT_THEMES: ChatTheme[] = [
     bgClass: "bg-gradient-to-b from-sky-100 via-cyan-100 to-blue-200",
     bubbleMineClass: "bg-gradient-to-r from-sky-500 to-cyan-500 text-white shadow-soft",
     bubbleTheirsClass: "bg-white/85 backdrop-blur text-foreground border border-sky-100",
+    fgClass: "text-slate-900",
+    mutedFgClass: "text-slate-700",
   },
   {
     id: "sage",
@@ -122,6 +148,8 @@ export const CHAT_THEMES: ChatTheme[] = [
     bgClass: "bg-gradient-to-b from-emerald-50 via-teal-50 to-green-100",
     bubbleMineClass: "bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-soft",
     bubbleTheirsClass: "bg-white/85 backdrop-blur text-foreground border border-emerald-100",
+    fgClass: "text-emerald-950",
+    mutedFgClass: "text-emerald-800",
   },
 ];
 
