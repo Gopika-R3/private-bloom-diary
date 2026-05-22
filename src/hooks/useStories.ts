@@ -80,6 +80,35 @@ export const useMarkStoryViewed = () => {
   });
 };
 
+/** Viewers for a story I own (with display names) */
+export const useStoryViewers = (storyId: string | null) => {
+  return useQuery({
+    queryKey: ["story-viewers", storyId],
+    queryFn: async () => {
+      if (!storyId) return [];
+      const { data } = await supabase
+        .from("story_views")
+        .select("viewer_id, created_at")
+        .eq("story_id", storyId)
+        .order("created_at", { ascending: false });
+      const ids = Array.from(new Set((data || []).map((r) => r.viewer_id)));
+      if (ids.length === 0) return [];
+      const { data: profs } = await supabase
+        .from("profiles")
+        .select("user_id, display_name, avatar_url")
+        .in("user_id", ids);
+      const pm = new Map((profs || []).map((p) => [p.user_id, p]));
+      return (data || []).map((r) => ({
+        viewer_id: r.viewer_id,
+        viewed_at: r.created_at,
+        display_name: pm.get(r.viewer_id)?.display_name || "Friend",
+        avatar_url: pm.get(r.viewer_id)?.avatar_url || null,
+      }));
+    },
+    enabled: !!storyId,
+  });
+};
+
 export const useCreateStory = () => {
   const { user } = useAuth();
   const qc = useQueryClient();
