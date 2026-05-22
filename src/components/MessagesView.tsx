@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Send, ArrowLeft, MessageCircle, Plus, Users, X, Smile, Image as ImageIcon, Sparkles, Palette, Mic, Camera, Flame, Eye, Play, Pause } from "lucide-react";
 import { useConversations, useMessages, useSendMessage, useOpenDM, useCreateGroup, useUpdateConversationTheme, useMarkSnapViewed, Conversation } from "@/hooks/useMessaging";
 import { useCircleConnections } from "@/hooks/useCircle";
@@ -321,8 +322,8 @@ const ChatView = ({ conversationId, conversation, onBack }: {
 
   const memberMap = new Map((conversation?.members || []).map((m) => [m.user_id, m.display_name]));
 
-  return (
-    <div className="fixed inset-0 z-[70] flex flex-col bg-background animate-fade-in-up">
+  return createPortal(
+    <div className="fixed inset-0 z-[200] flex flex-col bg-background animate-fade-in-up">
       <div className="flex items-center gap-3 px-3 py-3 border-b border-border/40 bg-card/95 backdrop-blur-xl">
         <button onClick={onBack} className="p-1.5 rounded-lg hover:bg-muted/60">
           <ArrowLeft className="w-5 h-5 text-foreground" />
@@ -470,7 +471,8 @@ const ChatView = ({ conversationId, conversation, onBack }: {
           />
         </div>
       )}
-    </div>
+    </div>,
+    document.body
   );
 };
 
