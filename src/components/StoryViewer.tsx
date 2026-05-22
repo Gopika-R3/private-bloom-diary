@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { X, Trash2, Eye, Send } from "lucide-react";
 import { Story, useDeleteStory, useMarkStoryViewed, useStoryViewers } from "@/hooks/useStories";
 import { useAuth } from "@/hooks/useAuth";
@@ -89,8 +90,8 @@ const StoryViewer = ({
 
   if (!story) { onClose(); return null; }
 
-  return (
-    <div className="fixed inset-0 z-[80] bg-black flex flex-col animate-fade-in-up">
+  const viewer = (
+    <div className="fixed inset-0 z-[200] h-[100dvh] bg-black flex flex-col animate-fade-in-up overflow-hidden">
       {/* Progress bars */}
       <div className="flex gap-1 p-2 pt-3">
         {group.stories.map((_, i) => (
@@ -135,7 +136,7 @@ const StoryViewer = ({
         </div>
       </div>
 
-      <div className="flex-1 relative flex items-center justify-center">
+      <div className="flex-1 min-h-0 relative flex items-center justify-center">
         {story.media_type === "video" ? (
           <SignedVideo key={story.id} src={story.media_url} className="max-h-full max-w-full" autoPlay muted playsInline />
         ) : (
@@ -152,7 +153,7 @@ const StoryViewer = ({
       </div>
 
       {/* Footer: viewers (mine) or reply (friend's) */}
-      <div className="px-4 pb-5 pt-3 bg-gradient-to-t from-black/80 to-transparent">
+      <div className="relative z-20 shrink-0 px-4 pb-[calc(env(safe-area-inset-bottom)+1.25rem)] pt-3 bg-gradient-to-t from-black/90 to-transparent">
         {isMine ? (
           <button
             onClick={() => { setPaused(true); setShowViewers(true); }}
@@ -171,7 +172,7 @@ const StoryViewer = ({
                 if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendReply(); }
               }}
               placeholder={`Reply to ${group.display_name}…`}
-              className="flex-1 bg-white/10 text-white placeholder:text-white/60 border border-white/20 rounded-full px-4 py-2 text-sm focus:outline-none focus:border-white/50 backdrop-blur"
+              className="min-w-0 flex-1 bg-white/10 text-white placeholder:text-white/60 border border-white/20 rounded-full px-4 py-3 text-sm focus:outline-none focus:border-white/50 backdrop-blur"
             />
             <button
               onClick={sendReply}
@@ -192,6 +193,8 @@ const StoryViewer = ({
       )}
     </div>
   );
+
+  return createPortal(viewer, document.body);
 };
 
 const ViewersSheet = ({ storyId, onClose }: { storyId: string; onClose: () => void }) => {
