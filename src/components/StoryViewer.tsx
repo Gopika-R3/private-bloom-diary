@@ -30,11 +30,11 @@ const StoryViewer = ({
   const del = useDeleteStory();
   const openDM = useOpenDM();
   const send = useSendMessage();
-  const like = useStoryLike(story?.id || null);
 
   const group = groups[u];
   const story = group?.stories[s];
   const isMine = story?.user_id === user?.id;
+  const like = useStoryLike(story?.id || null);
 
   // Mark viewed
   useEffect(() => {
